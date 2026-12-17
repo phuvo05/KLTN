@@ -73,6 +73,20 @@ for (ds, sc, seed, cl), ms in by.items():
                 preds.append((ds, sc, seed, s, m + suf, r['yt'], p.argmax(1)))
 
 df = pd.DataFrame(rows, columns=['dataset', 'scenario', 'seed', 'client', 'state', 'variant', 'brier', 'acc'])
+# Compare like with like. Standard summary.csv retains historical observation weights.
+if 'raw_ns' in set(df.variant):
+    keys = ['dataset','scenario','client','seed','state']
+    x = df[df.variant.isin(['raw','raw_ns','raw+local_s','raw_ns+local_s'])]
+    wide = x.pivot(index=keys, columns='variant', values='brier')
+    if wide.isna().any().any() or len(wide.columns) != 4:
+        raise ValueError('Incomplete paired experiment: check seeds, scenarios and E11 files')
+    for suffix in ('', '+local_s'):
+        delta = wide['raw'+suffix] - wide['raw_ns'+suffix]
+        if not np.allclose(delta[delta.index.get_level_values('state')=='own'], 0, atol=1e-10):
+            raise ValueError('own must match at identical temperature, seeds and split')
+    wide.to_csv('results_e12/paired_raw_ns.csv')
+    wide.groupby(level=['dataset','scenario','client','state']).mean().groupby(
+        level=['dataset','scenario','state']).mean().to_csv('results_e12/client_balanced.csv')
 wf = defaultdict(list)
 for ds, sc, seed, s, m, y, p in preds:
     wf[(ds, sc, seed, s, m)].append((y, p))
@@ -83,7 +97,8 @@ idx = ['dataset', 'scenario', 'state', 'variant']
 summ = df.groupby(idx)[['brier', 'acc']].mean().join(wf1.groupby(idx).wf1.mean()).reset_index()
 summ.to_csv('results_e12/summary.csv', index=False)
 
-PAIRS = [('ceb', 'ours'), ('ceb', 'yin'), ('ceb', 'local'), ('ceb', 'fedavg'), ('ceb', 'fedmsplit'),
+PAIRS = [('raw', 'raw_ns'), ('raw+local_s', 'raw_ns+local_s'),
+         ('ceb', 'ours'), ('ceb', 'yin'), ('ceb', 'local'), ('ceb', 'fedavg'), ('ceb', 'fedmsplit'),
          ('ceb', 'raw'), ('ceb', 'ceb_ns'), ('raw', 'ours'), ('ceb+local', 'ours+local'), ('ceb+local', 'ceb'),
          ('ceb+local', 'local'), ('ceb+local', 'yin+local'),
          ('donor', 'ceb'), ('donor', 'raw'), ('donor', 'ours'), ('raw_top1', 'raw'),
@@ -105,8 +120,8 @@ con = pd.DataFrame(out, columns=['dataset', 'scenario', 'state', 'a', 'b', 'n_cl
 con.to_csv('results_e12/contrasts.csv', index=False)
 
 pd.set_option('display.width', 250); pd.set_option('display.max_rows', 500)
-order = ['local', 'fedavg', 'fedmsplit', 'yin', 'ours', 'raw', 'raw_top1', 'ceb_ns', 'ceb', 'donor',
-         'yin+local', 'ours+local', 'ceb+local', 'ours+local_s', 'raw+local_s', 'donor+local_s', 'yin+local_s']
+order = ['local', 'fedavg', 'fedmsplit', 'yin', 'ours', 'raw', 'raw_ns', 'raw_top1', 'ceb_ns', 'ceb', 'donor',
+         'yin+local', 'ours+local', 'ceb+local', 'ours+local_s', 'raw+local_s', 'raw_ns+local_s', 'donor+local_s', 'yin+local_s']
 print('== T chosen on validation ==')
 print(tsel.to_string(index=False))
 for (ds, sc), g in summ.groupby(['dataset', 'scenario']):

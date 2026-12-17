@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E08: 5 seeds in parallel, 100 rounds each, E05 embeddings.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
-cd /mnt/d/KLTN/MER_Full
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 mkdir -p logs
 rm -f results_e08/emb_curves*.csv
 pids=()

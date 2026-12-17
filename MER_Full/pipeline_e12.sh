@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E12: conditional empirical-Bayes transfer utility (ceb) + ablations (raw, ceb_ns), T grid, CREMA-D and MELD.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
-cd /mnt/d/KLTN/MER_Full
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p logs
 pids=()

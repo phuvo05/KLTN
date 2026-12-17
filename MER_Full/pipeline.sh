@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Full E04/E05 pipeline. Logs in logs/. Rerunning skips feature files that already exist.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
-cd /mnt/d/KLTN/MER_Full
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 mkdir -p logs
-RAW=/mnt/d/KLTN/data/crema_raw
+RAW=${KLTN_DATA:-../data}/crema_raw
 if [ ! -f crema_full_hand.npz ]; then
   python -u prepare_full.py hand "$RAW" crema_full_hand.npz > logs/prepare_hand.log 2>&1
 fi

@@ -15,6 +15,7 @@ Extra per-client rule evaluated post hoc ('gate'): on the client's own training 
 modalities to use at test time (for the state at hand), as in the pilot's experiment 1.
 Usage: python e10.py [--seeds 5] [--rounds 50] [--scenario F,I]
 """
+import os
 import argparse, itertools
 from pathlib import Path
 import numpy as np
@@ -192,7 +193,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--seeds', type=int, default=5); ap.add_argument('--rounds', type=int, default=50)
     ap.add_argument('--scenario', default='F,I'); ap.add_argument('--methods', default='local,fedavg,fedmsplit,yin,ours')
-    ap.add_argument('--data', default='/mnt/d/KLTN/data/meld_emb.npz')
+    ap.add_argument('--data', default=os.path.join(os.environ.get('KLTN_DATA', '../data'), 'meld_emb.npz'))
     args = ap.parse_args()
     d = dict(np.load(args.data, allow_pickle=True)); rows, preds = [], []
     for scenario in args.scenario.split(','):

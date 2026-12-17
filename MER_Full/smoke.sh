@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Smoke test: feature extraction on 12 already-downloaded clips.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 rm -rf /tmp/smoke && mkdir -p /tmp/smoke
-files=(/mnt/d/KLTN/data/crema_raw/*.flv)
+files=(${KLTN_DATA:-../data}/crema_raw/*.flv)
 cp "${files[@]:0:12}" /tmp/smoke/
-cd /mnt/d/KLTN/MER_Full
 python prepare_full.py hand /tmp/smoke /tmp/smoke_hand.npz
 python prepare_full.py emb /tmp/smoke /tmp/smoke_emb.npz
 python - <<'EOF'

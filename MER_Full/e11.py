@@ -12,6 +12,7 @@ probabilities per test state at the best round and at the last round) and curves
 per round).
 Usage: python e11.py --dataset crema --scenario S2 [--seeds 5] [--rounds 50]
 """
+import os
 import argparse
 from pathlib import Path
 import numpy as np
@@ -143,7 +144,7 @@ if __name__ == '__main__':
     ap.add_argument('--scenario', required=True)
     ap.add_argument('--seeds', type=int, default=5); ap.add_argument('--rounds', type=int, default=50)
     ap.add_argument('--methods', default='local,fedavg,fedmsplit,yin,ours')
-    ap.add_argument('--meld', default='/mnt/d/KLTN/data/meld_emb.npz')
+    ap.add_argument('--meld', default=os.path.join(os.environ.get('KLTN_DATA', '../data'), 'meld_emb.npz'))
     args = ap.parse_args()
     d = e06.load('emb') if args.dataset == 'crema' else dict(np.load(args.meld, allow_pickle=True))
     recs, curve = [], []

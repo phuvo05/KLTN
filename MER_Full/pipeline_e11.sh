@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E11: early stopping on a per-client validation split + adaptive shrinkage towards local, CREMA-D and MELD.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
-cd /mnt/d/KLTN/MER_Full
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 mkdir -p logs
 pids=()
 for s in S1 S2 S3; do python -u e11.py --dataset crema --scenario "$s" > "logs/e11_crema_$s.log" 2>&1 & pids+=($!); done

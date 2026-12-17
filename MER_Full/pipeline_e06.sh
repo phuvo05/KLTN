@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # E06: FedMSplit and Yin et al. re-implementations, three scenarios in parallel.
 set -euo pipefail
-source ~/kltn-venv/bin/activate
-cd /mnt/d/KLTN/MER_Full
+if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python
+cd "$(dirname "$0")"
 mkdir -p logs
 pids=()
 for s in S1 S2 S3; do

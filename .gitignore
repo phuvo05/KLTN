@@ -12,3 +12,5 @@ MER_Full/smoke.log
 MER_Full/results/*/donors.csv
 MER_Full/results_e11/curves_*.csv
 MER_Full/results_e12/curves_*.csv
+MER_Full/raw_ns_check.*/
+KLTN_raw_ns_patch/

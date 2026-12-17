@@ -16,6 +16,7 @@ Local training always starts from P_i^{own}; prediction in context s uses P_i^{s
 Variants (ablations):
   ceb      the proposal.
   raw      no shrinkage (U~ = U^).
+  raw_ns   no shrinkage, own-context weights in every state.
   ceb_ns   no conditioning on context: the own-context weights are used for every test state.
   donor    prior per donor j (its mean utility over receivers) instead of one global mu (E12b).
   T = 0 means the single best donor (argmax of U~).
@@ -24,6 +25,7 @@ Utilities use at most 500 of the client's fit samples; the pooled training-only 
 Output: results_e12/{dataset}_{scenario}.pkl in the E11 record format, method = '<variant>_T<T>'.
 Usage: python e12.py --dataset crema --scenario S2 [--variants ceb,raw,ceb_ns] [--temps .003,.01,.03]
 """
+import os
 import argparse
 import warnings
 from pathlib import Path
@@ -92,7 +94,16 @@ def shrink(U, mode):
     return out, prior
 
 
+def variant_mode(variant):
+    base = variant.removesuffix('_ns')
+    modes = {'raw': 'raw', 'ceb': 'global', 'donor': 'donor'}
+    if base not in modes:
+        raise ValueError(f'Unknown E12 variant: {variant!r}')
+    return modes[base]
+
+
 def run(dataset, d, scenario, variant, T, seed, rounds, recs, curve):
+    mode = variant_mode(variant)
     D, MODS, C, clients, dims = get(dataset, scenario, seed, d)
     sub = np.random.default_rng(3000 + seed)
     for c in clients:
@@ -112,7 +123,6 @@ def run(dataset, d, scenario, variant, T, seed, rounds, recs, curve):
         for k, c in enumerate(clients):
             w, _ = D.local_train(P[k]['own'], c['x'], c['y'], c['mods'], rng)
             full = zero(); full.update(w); new.append(full)
-        mode = {'raw': 'raw', 'donor': 'donor', 'donor_ns': 'donor'}.get(variant, 'global')
         Ut, _ = shrink(utilities(clients, new, has, MODS), mode)
         for i, c in enumerate(clients):
             for s, ctx in c['states'].items():
@@ -161,7 +171,7 @@ if __name__ == '__main__':
     ap.add_argument('--scenario', required=True)
     ap.add_argument('--seeds', type=int, default=5); ap.add_argument('--rounds', type=int, default=50)
     ap.add_argument('--variants', default='ceb,raw,ceb_ns'); ap.add_argument('--temps', default='.003,.01,.03')
-    ap.add_argument('--meld', default='/mnt/d/KLTN/data/meld_emb.npz'); ap.add_argument('--out', default='results_e12'); ap.add_argument('--tag', default='')
+    ap.add_argument('--meld', default=os.path.join(os.environ.get('KLTN_DATA', '../data'), 'meld_emb.npz')); ap.add_argument('--out', default='results_e12'); ap.add_argument('--tag', default='')
     args = ap.parse_args()
     d = e06.load('emb') if args.dataset == 'crema' else dict(np.load(args.meld, allow_pickle=True))
     recs, curve = [], []

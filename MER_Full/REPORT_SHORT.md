@@ -1,0 +1,106 @@
+# Báo cáo rút gọn: chọn kênh và chọn bên gửi trong pFL đa phương thức
+
+Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E12b). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
+
+Quy ước số liệu:
+- Thước đo là Brier (càng thấp càng tốt). Δ âm nghĩa là phương pháp đứng trước tốt hơn.
+- Khoảng tin cậy là bootstrap theo client.
+- p là kiểm định hoán vị dấu. Các p không được hiệu chỉnh cho nhiều phép so sánh.
+
+## 1. Tóm tắt
+
+- **Cá nhân hóa là nguồn lợi ích lớn và bền nhất.** Điều này đúng ở mọi bộ dữ liệu và mọi giao thức đã thử.
+- **Thứ hạng phương pháp phụ thuộc lượng dữ liệu riêng của mỗi client:**
+  - Trên CREMA-D, mỗi người có khoảng 58 clip train; Local và FedMSplit tốt nhất.
+  - Trên MELD, mỗi client có khoảng 30–150 câu cho 7 lớp; Local quá khớp, còn Yin et al. và cách chọn donor của chúng tôi tốt nhất.
+- **Trộn mô hình federated với Local** theo trọng số α chọn trên validation, rồi co α về mức chung theo kiểu Empirical Bayes, là cách duy nhất đứng gần phương pháp tốt nhất ở cả hai bộ dữ liệu.
+- **Đề xuất CEB transfer utility:**
+  - Phần đo utility theo từng khối kênh và từng ngữ cảnh kênh có lợi thật, rõ nhất khi mất text trên MELD.
+  - Bước co Empirical Bayes trên utility từng cặp donor thì không giúp.
+- **Chọn bên gửi theo trạng thái kênh chỉ có lợi ở trạng thái mất kênh,** và lợi ích này nhỏ.
+
+## 2. Thiết lập
+
+| | CREMA-D | MELD |
+|---|---|---|
+| Dữ liệu | 7.440 clip, 91 diễn viên, 6 lớp | 13.669 câu (Friends), 7 lớp, neutral 47% |
+| Kênh | audio (wav2vec2-base, 768 chiều), video (ResNet-18, 512 chiều) | thêm text (RoBERTa-base, 768 chiều) |
+| Client | 91 diễn viên | 50 cặp (nhân vật chính, mùa phim) |
+| Kịch bản | S1 đủ kênh; S2 = 1/3 đủ kênh, 1/3 chỉ audio, 1/3 chỉ video; S3 = S2 + mỗi client chỉ có 3 lớp | F đủ kênh; I mỗi kênh có với xác suất 0,5 |
+
+Mô hình chung cho mọi thí nghiệm:
+- Encoder đóng băng, mỗi kênh một head tuyến tính, logits của các kênh được cộng lại.
+- SGD lr 0,035, 2 epoch mỗi vòng, 50 vòng, 5 seed.
+- Từ E11 trở đi: mỗi client tách 20% dữ liệu train làm validation, và dừng sớm theo từng client.
+
+## 3. Kết quả chính (E11, E12b; Brier test, trạng thái own)
+
+| | CREMA S1 | CREMA S2 | CREMA S3 | MELD F | MELD I | trung bình | cách xa nhất |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Local | 0,313 | 0,405 | 0,284 | 0,755 | 0,779 | 0,507 | 0,202 |
+| FedMSplit | **0,278** | **0,378** | **0,276** | 0,723 | 0,769 | 0,485 | 0,170 |
+| Yin et al. | 0,431 | 0,543 | 0,534 | 0,576 | 0,671 | 0,551 | 0,258 |
+| Ours (top-5 donor + EMA) | 0,377 | 0,494 | 0,461 | 0,584 | 0,660 | 0,515 | 0,185 |
+| Utility theo khối kênh (`raw`) | 0,385 | 0,480 | 0,402 | **0,553** | **0,654** | 0,495 | 0,126 |
+| CEB (đề xuất gốc) | 0,386 | 0,480 | 0,401 | **0,553** | 0,682 | 0,500 | 0,125 |
+| Ours + Local (α co) | 0,317 | 0,388 | 0,279 | 0,592 | 0,666 | 0,448 | 0,039 |
+| Yin + Local (α co) | 0,315 | 0,390 | 0,282 | 0,578 | 0,661 | **0,445** | **0,037** |
+| `raw` + Local (α co) | 0,332 | 0,399 | 0,278 | 0,564 | 0,658 | 0,446 | 0,054 |
+
+"Cách xa nhất" là khoảng cách lớn nhất tới phương pháp tốt nhất của từng kịch bản.
+
+Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,738 / 0,763; Yin + Local 0,767 / 0,767.
+
+**Đọc bảng:**
+1. **Không phương pháp đơn lẻ nào tốt ở cả hai bộ dữ liệu.** FedMSplit tốt trên CREMA-D nhưng kém trên MELD (0,72–0,77). Yin tốt trên MELD nhưng kém trên CREMA-D (0,43–0,54).
+2. **Trộn với Local theo α co về mức chung giải quyết được vấn đề này.**
+   - Cả ba bản có trộn Local đều đạt trung bình 0,445–0,448 và không cách phương pháp tốt nhất quá 0,04–0,05.
+   - Co α về mức chung tốt hơn chọn α riêng cho từng client ở cả 16/16 ô.
+   - α học được dễ diễn giải: MELD F khoảng 0,2, CREMA S3 0,67–0,78; client chỉ có video trên CREMA-D 0,91.
+3. **Utility theo khối kênh** tốt hơn Ours ở 13/16 ô và cho Brier tốt nhất trên MELD F trong mọi E (accuracy khoảng 59,3%, Yin 58,1%). Lợi ích lớn nhất khi mất text: `raw` + Local tốt hơn Yin + Local 0,028–0,046 (p ≤ 0,001).
+4. **Co utility từng cặp donor không giúp.**
+   - Prior chung làm MELD I kém đi 0,029–0,053.
+   - Prior theo donor sửa được một phần nhưng vẫn kém bản không co 0,018–0,035.
+5. **Điều kiện theo ngữ cảnh kênh** tốt hơn dùng chung trọng số ở 9/11 ô mất kênh, nhưng chỉ chênh 0,003–0,025.
+6. **Trên CREMA-D, chọn một donor (T → 0) là đủ.** Trên MELD thì cần cộng nhiều donor (T 0,01–0,03).
+
+## 4. Từng thí nghiệm, một dòng
+
+| E | Câu hỏi | Kết quả |
+|---|---|---|
+| Pilot 1–3 | Chọn kênh, đảo hạng donor, context so với pooled (12 người, 3 lớp) | Có tín hiệu, mẫu nhỏ; gate −0,044 nhưng phụ thuộc một người |
+| E04 | Full CREMA-D, đặc trưng thủ công | Cá nhân hóa −0,019; chọn kênh ≈ 0 |
+| E05 | Encoder pretrained | Cá nhân hóa −0,035 đến −0,045; giảm trọng số video theo người có lợi thật (−0,017 so với chỉnh temperature) |
+| E06 | Tái lập FedMSplit, Yin et al. | Local ≈ FedMSplit là tốt nhất; FedMSplit tốt hơn khi mất video (−0,024 đến −0,029); η̂ = 0,01 của paper biến Yin thành FedAvg |
+| E07 | Conditional Empirical Bayes (định nghĩa của chúng tôi) | Học đúng mức tin vào thông tin theo trạng thái (B 0,92 / 0,69 / ≈ 0) nhưng không vượt cách tốt nhất |
+| E08 | Cộng dồn donor qua 100 vòng | Top-5 + EMA tốt hơn global 0,034–0,061; theo trạng thái có lợi khi đủ kênh hoặc mất kênh, có hại khi nhiễu |
+| E09 | Tái tạo kênh so với giảm trọng số | Video nhiễu: không nên tái tạo (+0,023 đến +0,029); mất video: lợi nhỏ (−0,010); R² tái tạo chỉ 0–5% |
+| E10 | MELD 3 kênh | Yin ≈ Ours > FedAvg > FedMSplit > Local; text quyết định; Ours thắng khi mất text |
+| E11 | Dừng sớm + trộn Local theo α | Gần phương pháp tốt nhất ở cả hai bộ dữ liệu; α co tốt hơn α riêng ở 16/16 ô |
+| E12 | CEB transfer utility | Trọng số theo khối kênh tốt hơn Ours; co EB không giúp và hại ở MELD I |
+| E12b | Prior theo donor, chọn một donor, co α khi trộn Local | Bỏ co utility; giữ co ở α; CREMA-D chỉ cần một donor |
+
+## 5. Thuật toán đề xuất (sau E12b)
+
+1. Mỗi vòng, client đo utility của khối kênh m từ từng donor j, theo từng ngữ cảnh kênh s, trên dữ liệu của chính mình. Utility là mức giảm Brier khi thay khối m của mình bằng khối m của donor.
+2. Không co utility. Trọng số donor = softmax(Û/T), với T chọn trên validation.
+3. Mỗi ngữ cảnh kênh có một mô hình cá nhân riêng, cập nhật bằng EMA (β = 0,7).
+4. Khi dự đoán: p = α·p_Local + (1 − α)·p_fed. α của từng client chọn trên validation rồi co về α chung: α_s = (n_val·α_c + 20·α_g) / (n_val + 20).
+
+**Điểm mạnh:** ổn định trên cả hai bộ dữ liệu; tốt nhất khi mất text.
+**Điểm yếu:** trên CREMA S1/S2, kém Yin + Local và Ours + Local khoảng 0,01–0,03.
+
+## 6. Giới hạn và việc đang làm
+
+**Giới hạn:**
+- Head tuyến tính trên encoder đóng băng, chưa fine-tune. Siêu tham số lấy từ pilot.
+- Trạng thái kênh được giả định là biết trước. Nhiễu là nhiễu mô phỏng ở mức đặc trưng.
+- FedMSplit và Yin et al. được tái lập trên head tuyến tính, không có bandit hay lập lịch truyền không dây.
+- Validation mỗi client rất nhỏ (CREMA-D khoảng 12 clip, MELD 6–60 câu), và được dùng chung cho dừng sớm, chọn α và chọn T. Vì vậy số liệu của các biến thể có nhiều siêu tham số có thể hơi lạc quan.
+- Trên MELD, client là cặp (nhân vật, mùa phim), nên các client không độc lập theo người nói.
+
+**Các điểm cần kiểm soát cho thí nghiệm xác nhận:**
+- Ours được chọn chính client làm donor, còn utility theo khối kênh thì không.
+- Chuẩn hóa đặc trưng được tính trước khi tách validation; nên chuyển bước này ra sau khi chia tập.
+
+**Đang chạy:** so sánh cặp `raw` với `raw_ns`, tức là utility không co, có và không có điều kiện theo ngữ cảnh kênh, cùng lưới T. Phép so sánh này tách riêng lợi ích của việc chọn donor theo trạng thái khỏi bước co Empirical Bayes.
