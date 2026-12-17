@@ -273,6 +273,36 @@ Không commit raw data, prediction từng người, checkpoint lớn, đường 
 | v2 và E13 | TODO | Kiểm tra split, normalization và prediction cache |
 | E14–E26 | TODO | Tách thành từng dòng khi bắt đầu và ghi dependency thực tế |
 
+#### Trạng thái hiện tại
+
+Code tại commit `c698dd1`, chưa push. Toàn bộ chuỗi chạy bằng `bash MER_Full/pipeline_e12d_e13.sh`; script này resume được.
+
+| E | Trạng thái | Code và test | Kết quả, lệnh chạy |
+|---|---|---|---|
+| E12c | DONE, đã đối chiếu CSV | `raw_ns_check.fqL4py/results_e12/` có đủ paired CSV | E12d tái lập giống hệt 19380/19380 bản ghi |
+| E12d | DONE (475/475 job, REPORT_ALL 12d) | `experiments/e12d_temperature.py`, `analyze_e12d.py`, `core/weights.py`, `core/stats.py`; `tests/test_e12d.py` 42/42 PASS; vòng lặp tái lập `e12.run` chính xác | `results_e12d/full`, 475 job |
+| E12e | DONE (320/320 job, REPORT_ALL 12e) | `experiments/e12e_factorial.py`, `analyze_e12e.py`; `tests/test_e12e.py` 15/15 PASS | `results_e12e/full`, 320 job; S1 và F chạy 8 cấu hình, 8 cấu hình còn lại là alias vì full ≡ block |
+| E12f | DONE (125/125 job, REPORT_ALL 12f) | `experiments/e12f_crossfit.py`, `analyze_e12f.py`; `tests/test_e12f.py` 12/12 PASS | `results_e12f/full`, 125 job |
+| v2 và E13 | DONE (175/175 job, REPORT_ALL 12g) | `core/protocol.py`, `experiments/e13_mixing.py`, `analyze_e13.py`, `core/mixing.py`; `tests/test_e13.py` 16/16 PASS | `results_e13/base` (175 job), `results_e13/mix` |
+
+#### Kết quả chính (chạy xong ngày 2026-12-18, chưa push)
+
+- **E12d:** T chọn trên validation là CREMA S1 0,001, S2/S3 0,0003, MELD 0,03. Ở CREMA, T này gần như Top1; ở MELD là trung bình mềm trên 12–28 donor. `raw_sel` tốt hơn Uniform −0,11 đến −0,19 ở CREMA khi chưa trộn Local. Sau khi trộn Local thì gần như ngang; ở S1, Uniform + Local còn tốt hơn +0,010.
+- **E12e:** context bật luôn có lợi khi mất kênh; pool block tốt hơn full; self và weighting tương tác mạnh. Giữ cấu hình `raw`.
+- **E12f:** U `train` lệch âm, nhưng thứ hạng donor giữ được nên kết quả cuối ngang crossfit5. Quy tắc chọn trên validation chọn holdout, trong khi holdout kém nhất trên test.
+- **E13:** v2 đổi Brier không quá 0,004. Ridge không tốt hơn α_s; ridge_state kém hơn có ý nghĩa.
+
+#### Vấn đề phương pháp phát hiện khi triển khai
+
+1. **Chuẩn hoá ở v1 bị rò dữ liệu.** `e06.standardise` và `e10.setup` tính mean/std trên mọi mẫu không thuộc test của mọi client. Thống kê này gồm cả mẫu validation và cả đặc trưng của những kênh mà client không quan sát được. `core/protocol.py` (v2) chỉ dùng mẫu fitting của những client giữ kênh đó; test xác nhận phân hoạch trùng v1 đến từng chỉ số mẫu. Thống kê dùng chung vẫn được gộp tập trung giữa các client, chưa phải ước lượng liên kết.
+2. **Utility `train` lệch in-sample.** Mô hình own được chấm trên chính dữ liệu vừa học, nên gần như mọi phép thay khối bằng của donor đều bị đánh giá là xấu đi. Trên smoke MELD I, U trung bình là −0,25 và chỉ 0,2% utility dương. Thứ hạng donor vẫn dùng được cho softmax, nhưng dấu của U thì không. Hệ quả là gate `max U > 0` ở E14 sẽ gần như luôn từ chối nếu dùng estimator này; E14 nên dùng utility cross-fit hoặc holdout.
+3. **Cohort mất kênh đổi theo seed.** Ở S2, S3 và MELD I, tập kênh của client được bốc lại theo seed. Một client chỉ có trạng thái mất kênh ở những seed nó giữ đủ kênh, nên n của ô mất kênh là hợp các client qua các seed (ví dụ 84 thay vì 31 ở CREMA S2).
+4. **p của E12c chưa gom cụm.** E12c lấy p sign-flip theo client, không gom theo speaker trên MELD, và không cộng 1. Các analyzer mới gom cụm theo speaker và dùng p = (b+1)/(B+1), nên CI trên MELD sẽ rộng hơn E12c.
+5. **MELD chỉ có 6 cụm nhân vật.** p nhỏ nhất của bootstrap/sign-flip gom cụm là 0,028, nên sau Holm không contrast MELD nào có thể đạt ý nghĩa. Cần thêm dữ liệu hoặc một đơn vị độc lập khác.
+6. **Validation bị dùng hai lần** (dừng sớm, rồi chọn phương án). Ở E12f, quy tắc chọn trên validation chọn holdout ở cả 5 ô dù holdout kém nhất trên test. Đây là winner's curse của checkpoint nhiễu. Các E sau cần inner-validation hoặc client dev riêng.
+7. **Ở E12d, lưới T chạm biên.** Ở CREMA S2/S3, T = 0 tốt nhất trên validation, nhưng quy tắc buộc chọn T hữu hạn dương nhỏ nhất (0,0003).
+8. **Thêm chính client vào pool là trộn Local ngầm** (E12e). Vì U của `train` lệch âm, chính client (U = 0) nhận 35% trọng số ở MELD F và 70% ở CREMA S2/S3.
+
 ### Mẫu cập nhật sau mỗi E
 
 ```markdown

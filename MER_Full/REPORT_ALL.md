@@ -1,6 +1,6 @@
-# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E12)
+# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E13)
 
-Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier (↓, tổng bình phương sai số trên các lớp, trung bình theo mẫu); khoảng tin cậy là bootstrap 95% theo người nhận/client (10.000 lượt) sau khi trung bình seed; p là kiểm định hoán vị dấu hai phía. Có nhiều phép so sánh và không hiệu chỉnh, nên p quanh 0,01–0,05 chỉ là gợi ý. "lower/higher" là số người có Brier thấp hơn/cao hơn.
+Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier (↓, tổng bình phương sai số trên các lớp, trung bình theo mẫu); khoảng tin cậy là bootstrap 95% theo người nhận/client (10.000 lượt) sau khi trung bình seed; p là kiểm định hoán vị dấu hai phía. Đến E12c có nhiều phép so sánh và không hiệu chỉnh, nên p quanh 0,01–0,05 chỉ là gợi ý. Từ E12d trở đi, p được hiệu chỉnh bằng Holm, gom cụm theo nhân vật ở MELD (mục 13). "lower/higher" là số người có Brier thấp hơn/cao hơn.
 
 ## 1. Kết luận chung
 
@@ -17,6 +17,13 @@ Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier
    - Điều kiện theo ngữ cảnh kênh có lợi nhỏ nhưng khá nhất quán khi mất kênh (9/11 ô). Đây là bằng chứng rõ nhất cho selector theo trạng thái.
    - Bước co Empirical Bayes trên utility từng cặp không giúp, và hại rõ ở MELD I. Prior theo donor (E12b) sửa được một phần nhưng vẫn kém bản không co. Trong khi đó, co ở mức α trộn Local (E11) luôn có lợi.
 10. **Bản sửa (E12b): trộn Local với α co về mức chung là thành phần quan trọng nhất.** Mọi phương pháp nền khi trộn Local theo α_s đều có trung bình 0,445–0,448 trên 5 kịch bản, tốt hơn mọi phương pháp đơn lẻ (tốt nhất 0,485). Dưới phần trộn này, utility theo khối kênh (`raw`) tốt nhất khi mất text trên MELD, còn Yin/Ours tốt hơn trên CREMA S1/S2. Trên CREMA-D, chọn một donor (T → 0) là đủ.
+
+11. **Kiểm tra lại các thành phần (E12d–E13, mục 12d–12g):**
+   - Utility theo ngữ cảnh kênh tiếp tục có lợi có ý nghĩa khi mất kênh ở CREMA S1 và S3, cả sau hiệu chỉnh đa kiểm định. Cấu hình `raw` hiện tại (loại chính client, giữ mọi donor, softmax) là tốt nhất trong thiết kế 2⁴.
+   - Mức sắc nét tối ưu khác nhau theo dữ liệu: CREMA-D gần như chỉ cần một donor, MELD cần trung bình mềm trên khoảng 12–28 donor. Lợi thế của chọn donor so với Uniform ở CREMA phần lớn biến mất sau khi trộn Local.
+   - Utility tính in-sample lệch âm, nhưng thứ hạng donor vẫn giữ được nên kết quả không đổi. Chỉ cần cross-fit khi dùng ngưỡng tuyệt đối trên U.
+   - Trộn Local bằng nghiệm ridge liên tục, hoặc với α riêng theo trạng thái kênh, không tốt hơn α_s theo lưới của E11; bản theo trạng thái còn kém hơn có ý nghĩa.
+   - Sửa rò rỉ chuẩn hoá (protocol v2) thay đổi Brier không quá 0,004.
 
 Gợi ý hướng đề tài (cập nhật sau E12b): **trọng số donor theo utility của từng khối kênh, có điều kiện theo ngữ cảnh kênh và không co utility, cộng với trọng số tin-vào-Local co theo Empirical Bayes** (thuật toán ở mục 12b). Phần đóng góp nên nhấn vào:
 - trộn Local có co α, vì đây là phần cho tính ổn định trên cả hai bộ dữ liệu;
@@ -399,12 +406,191 @@ Kết luận:
 
 Vì vậy phần "theo ngữ cảnh kênh" trong đề xuất có giá trị riêng, độc lập với bước co (E12 cho thấy bước co thường không giúp).
 
+### 12d. E12d: nhiệt độ softmax, từ Top1 đến Uniform
+
+Câu hỏi: lợi ích của `raw` đến từ việc chọn donor sắc nét, hay chỉ từ việc trộn đều nhiều donor?
+
+**Thiết lập**
+- Lưới T = {0; 0,0003; 0,001; 0,003; 0,01; 0,03; 0,1; 0,3; 1; ∞}. T = 0 là Top1 (argmax), T = ∞ là Uniform trên mọi donor.
+- Chạy 5 seed × 50 vòng, cho `raw` và `raw_ns`, trên 5 ô dữ liệu: tổng 475 job.
+- `raw_sel` là `raw` tại T hữu hạn dương tốt nhất theo Brier validation (trạng thái own, trung bình đều theo client). Quy tắc này được đăng ký trước khi chạy full.
+- T đã chọn: CREMA S1 0,001; S2 và S3 0,0003; MELD F và I 0,03.
+
+**Thống kê**
+- Bootstrap ghép cặp, p dùng sign-flip, Holm trong từng family.
+- MELD gom cụm theo nhân vật, nên chỉ có 6 cụm. Với 6 cụm, p nhỏ nhất đạt được là 2/2⁶ ≈ 0,028; sau Holm trên 10 contrast, không contrast MELD nào có thể đạt p_holm < 0,05. Vì vậy với MELD, báo cáo dựa vào độ lớn hiệu ứng và CI, không dựa vào p.
+
+**Kiểm tra**
+- Tái lập E12c giống hệt cả 19380/19380 bản ghi.
+- Split khớp E11 Local; không có xác suất lỗi; không client nào rơi vào trường hợp pool rỗng.
+- Một contrast và một phép tính Brier được tính lại thủ công, khớp.
+
+Kết quả: `results_e12d/full/` (`contrasts.csv`, `summary.csv`, `temperature_curve.csv`, `effective_donors.csv`).
+
+**Brier test, raw_sel − Uniform (âm là raw_sel tốt hơn)**
+
+| Ô | own | p_holm | Mất kênh | +Local(α_s): own | Mất kênh |
+|---|---|---|---|---|---|
+| CREMA S1 | −0,114 | 0,002 | miss_v −0,076 | **+0,010** (p_holm 0,03) | +0,001 |
+| CREMA S2 | −0,111 | 0,002 | miss_v −0,050 | −0,002 | +0,005 |
+| CREMA S3 | −0,194 | 0,002 | miss_v −0,181 | −0,006 (0,013) | −0,010 (0,013) |
+| MELD F | −0,027 [−0,032; −0,021] | 0,28 | miss_t −0,092; miss_v −0,025; miss_a +0,013; only_t +0,015 | −0,023 | miss_t −0,046; miss_v −0,024 |
+| MELD I | −0,017 [−0,021; −0,012] | 0,28 | miss_t −0,074; miss_a +0,005; only_t +0,012 | −0,007 | miss_t −0,028 |
+
+**Kết luận**
+1. **Chọn donor sắc nét hơn hẳn Uniform khi chưa trộn Local.** Ở CREMA, T được chọn gần như là Top1: số donor hiệu dụng N_eff ở vòng 50 chỉ 1,1–1,2. Top1 cho kết quả gần như bằng `raw_sel`; ở S2 và S3, T = 0 thậm chí tốt nhất trên validation. Ở MELD, T tốt nhất là 0,03 (N_eff 12–28 donor) và Top1 kém Uniform rõ (own +0,069 ở F). Với MELD, nên lấy trung bình mềm trên một nhóm donor, không chọn một donor.
+2. **Sau khi trộn Local, phần lớn lợi ích biến mất ở CREMA.** Ở S1, Uniform + Local còn tốt hơn `raw_sel` + Local (+0,010, có ý nghĩa). Lý do: với Uniform, α_s tự tăng (0,54 so với 0,26), tức là bước trộn bù lại cho donor kém. Chỉ ở S3 (lớp lệch theo client), chọn donor vẫn có lợi sau khi trộn (−0,006 đến −0,010). Ở MELD, lợi ích còn khoảng 0,02 ở own và lớn ở miss_t, nhưng không kiểm định được vì chỉ có 6 cụm.
+3. **Theo ngữ cảnh (family C, raw − raw_ns tại cùng T):** tái lập kết luận của 12c. Có ý nghĩa ở CREMA S1 (−0,011) và S3 (−0,019). Ở MELD mọi hiệu ứng đều nhỏ, từ −0,010 đến +0,002, và không đạt ý nghĩa sau Holm khi gom cụm theo nhân vật. Khác với 12c, bản 12c chưa gom cụm và chưa hiệu chỉnh đa kiểm định.
+4. **Validation chọn T hợp lý nhưng còn nhiễu.** Ở S2 và S3, T dương nhỏ nhất bị chọn chỉ vì quy tắc buộc T hữu hạn dương, trong khi T = 0 tốt hơn trên validation. Lưới T còn nên mở xuống dưới 0,0003.
+
+### 12e. E12e: thành phần nào của donor pool có tác dụng (thiết kế 2⁴)
+
+**Bốn yếu tố**
+- self: include hoặc exclude. include thêm chính client vào pool, với utility = 0.
+- pool: full hoặc block. full chỉ giữ những donor có đủ mọi kênh của client nhận.
+- weighting: top5_equal (5 donor có utility cao nhất, trọng số bằng nhau) hoặc softmax (T lấy từ E12d).
+- context: on (`raw`) hoặc off (`raw_ns`).
+
+Tổng 16 cấu hình, chạy 5 seed × 50 vòng. Ở CREMA S1 và MELD F mọi client đều có đủ kênh, nên full trùng block; 8 cấu hình full ở hai ô này được ghi là alias, không chạy lại. Tổng cộng chạy 320 job.
+
+Kiểm tra: đủ 320/320 job, không có xác suất lỗi, một hiệu ứng được tính lại thủ công và khớp. Kết quả nằm ở `results_e12e/full/`.
+
+**Brier test, trạng thái own.** context không đổi kết quả ở own, đúng như thiết kế.
+
+| Cấu hình | S1 | S2 | S3 | MELD F | MELD I |
+|---|---|---|---|---|---|
+| exclude.block.softmax (= `raw`) | 0,385 | 0,482 | 0,398 | **0,553** | **0,654** |
+| exclude.block.top5_equal | 0,396 | 0,508 | 0,453 | 0,584 | 0,656 |
+| exclude.full.softmax | 0,385 | 0,487 | 0,411 | 0,553 | 0,668 |
+| include.block.softmax | 0,399 | **0,474** | **0,361** | 0,662 | 0,743 |
+| include.block.top5_equal | 0,383 | 0,493 | 0,428 | 0,590 | 0,658 |
+| Ours (E11) | 0,377 | 0,494 | 0,461 | 0,584 | 0,660 |
+| Local (E11) | 0,313 | 0,405 | 0,284 | 0,755 | 0,779 |
+
+**Hiệu ứng chính.** Mỗi hiệu ứng là trung bình trên 8 tổ hợp của ba yếu tố còn lại; Holm áp dụng trong từng yếu tố.
+- **context (on − off), chỉ ở trạng thái mất kênh:** CREMA S1 −0,013, S2 −0,008, S3 −0,031, cả ba đều p_holm < 0,01. Ở MELD, hiệu ứng nằm trong khoảng −0,010 đến +0,001. Đây là thành phần ổn định nhất.
+- **pool (full − block):** full làm kém đi ở mọi ô có thể so sánh: CREMA S2 +0,005, S3 +0,018 (p_holm ≤ 0,02), MELD I +0,007 đến +0,021. Bỏ các donor chỉ có một phần kênh làm mất thông tin hữu ích; utility theo khối kênh đã tự xử lý chuyện thiếu kênh.
+- **self (include − exclude):** đổi dấu theo dữ liệu. Ở CREMA S2 và S3 có lợi (−0,013 và −0,035), ở MELD có hại (+0,04 đến +0,06).
+- **weighting:** tương tác mạnh với self, nên hiệu ứng chính không đọc riêng được. Khi exclude, softmax tốt hơn top5 ở mọi ô. Khi include, softmax ở MELD hỏng: Brier 0,66 so với 0,55.
+
+**Giải thích hiện tượng self + softmax (vấn đề phương pháp).** Utility kiểu `train` lệch âm, vì đo in-sample (xem 12f). Chính client có utility đúng bằng 0, nên thường là donor có utility cao nhất. Ở vòng 50, softmax dành cho chính client trung bình 35% trọng số ở MELD F (1/3 số trường hợp trên 50%) và 70% ở CREMA S2, S3 (cột `w_self` trong diag). Phần trọng số này kéo mô hình về Local. Local ở MELD rất kém nên kết quả xấu đi; Local ở CREMA mạnh nên cùng cơ chế lại giúp ích. Với top5_equal, self chỉ chiếm tối đa 1/5, nên tác hại nhỏ hơn. Như vậy "include self" thực chất là một kiểu trộn Local ngầm, với mức trộn do độ lệch của utility quyết định. Bước trộn α_s tường minh làm việc đó minh bạch hơn.
+
+**Kết luận.** Giữ context = on, pool = block, weighting = softmax, self = exclude, tức là đúng cấu hình `raw` hiện tại. Không cấu hình nào thắng Local ở CREMA khi chưa trộn; mọi lựa chọn đều kém Local từ 0,07 đến 0,17 Brier.
+
+### 12f. E12f: ước lượng utility trên dữ liệu nào
+
+Mọi cấu hình đều là `raw` tại T đã chọn ở E12d; chỉ thay cách tính U trên dữ liệu của client.
+- **train** (hiện tại): chấm trên chính tập vừa học.
+- **holdout**: học trên 80%, chấm trên 20% còn lại.
+- **crossfit2 / crossfit5**: chia K fold, mỗi mẫu được chấm đúng một lần bởi mô hình không học mẫu đó.
+- **previous**: chấm bằng mô hình của vòng trước.
+
+Các mô hình phụ dùng cho cross-fit chỉ để tính U, không ảnh hưởng tới mô hình chính. Để so trực tiếp, ở các vòng 1, 5, 10, 25, 50, cả năm estimator được tính trên cùng một trạng thái huấn luyện.
+
+Quy mô: 125 job (5 ô × 5 estimator × 5 seed). Kiểm tra: đủ job, không có xác suất lỗi, cross-fit chấm đúng tập con. Kết quả ở `results_e12f/full/`.
+
+**Độ tin cậy của U** (trung bình trên các vòng)
+
+| | CREMA S1 | S2 | S3 | MELD F | MELD I |
+|---|---|---|---|---|---|
+| U_mean: train / crossfit5 / holdout | −0,16 / +0,01 / +0,11 | −0,24 / −0,04 / +0,11 | −0,36 / −0,34 / −0,17 | −0,19 / −0,05 / −0,04 | −0,24 / −0,09 / −0,06 |
+| Tỷ lệ U > 0 ở vòng 50: train / crossfit5 | 0,12 / 0,37 | 0,07 / 0,20 | 0,08 / 0,11 | **0,01 / 0,31** | **0,01 / 0,12** |
+| Trùng top-5 với crossfit5 ở vòng 50: train / holdout | 0,68 / 0,36 | 0,84 / 0,47 | 0,88 / 0,48 | 0,71 / 0,35 | 0,86 / 0,53 |
+
+- **`train` lệch âm rõ, nhất là ở MELD:** chỉ 1% utility dương, so với 12–31% khi cross-fit.
+- **Thứ hạng donor gần như giữ được:** top-5 của `train` trùng 68–88% với top-5 của crossfit5. Vì vậy softmax trên U của `train` vẫn chọn donor gần đúng; chỉ dấu tuyệt đối của U là sai.
+- **holdout nhiễu nhất:** chỉ chấm khoảng 9 clip ở CREMA và 26 câu ở MELD, nên σ² gấp 4–6 lần, và top-5 chỉ trùng 35–53% với crossfit5.
+
+**Kết quả cuối (Brier test, estimator − train; âm là tốt hơn)**
+
+| Ô | holdout | crossfit2 | crossfit5 | previous |
+|---|---|---|---|---|
+| CREMA S1 own | +0,039 (p_holm 0,006) | **−0,017** (0,035) | +0,001 | **−0,021** (0,018) |
+| CREMA S2 own | +0,032 (0,006) | −0,010 (0,71) | −0,003 | −0,007 |
+| CREMA S3 own | +0,035 (0,006) | −0,002 | −0,002 | +0,006 |
+| CREMA S3 miss_v | +0,038 (0,012) | +0,010 | −0,001 | −0,019 (1,0) |
+| MELD F own | 0,000 | −0,004 | −0,004 | −0,001 |
+| MELD I own | −0,009 | +0,001 | −0,001 | +0,001 |
+
+**Vấn đề phương pháp: chọn estimator trên validation bị chọn nhầm.** Quy tắc đã đăng ký là chọn estimator có Brier validation own thấp nhất. Quy tắc này chọn **holdout ở cả 5 ô**, trong khi holdout lại là estimator **kém nhất trên test** ở CREMA (+0,03 đến +0,04, có ý nghĩa).
+
+Nguyên nhân hợp lý nhất là tập validation bị dùng hai lần. Validation đã được dùng để chọn checkpoint dừng sớm. Holdout tạo ra quỹ đạo nhiễu nhất, nên giá trị nhỏ nhất của Brier validation qua 50 vòng bị kéo xuống nhiều nhất (winner's curse). Validation lại rất nhỏ, khoảng 12 clip mỗi client ở CREMA.
+
+Kết luận: không dùng chính validation đã dùng cho dừng sớm để chọn estimator hoặc siêu tham số có độ nhiễu khác nhau. Cần một tập inner-validation riêng, hoặc chọn theo client dev. Với E13, λ được chọn bằng inner 2-fold, không qua checkpoint.
+
+**Kết luận E12f**
+1. Utility in-sample (`train`) lệch âm nhưng thứ hạng gần như giữ được, nên kết quả cuối không bị ảnh hưởng nhiều. Crossfit5 cho kết quả cuối ngang `train` ở mọi ô (|Δ| ≤ 0,004), với chi phí thêm 5 lần huấn luyện mỗi client mỗi vòng.
+2. Nếu cần ngưỡng tuyệt đối trên U, ví dụ gate `max U > 0` của E14, thì phải dùng U cross-fit; dùng U `train` thì gate gần như luôn đóng ở MELD.
+3. crossfit2 và previous tốt hơn một chút ở CREMA S1, nhưng không lặp lại ở các ô khác, nên chưa đủ để thay mặc định.
+
+### 12g. E13: protocol v2 và trộn Local thích ứng (ridge)
+
+**Protocol v2** (`core/protocol.py`)
+- Giữ nguyên client, tập kênh, tập lớp, validation và test như v1. Test kiểm tra điều này khớp đến từng chỉ số mẫu.
+- Chỉ đổi cách chuẩn hoá đặc trưng: mean/std tính trên **mẫu fitting của những client có kênh đó**, không dùng mẫu validation hay test, và không dùng đặc trưng của kênh mà client không quan sát được.
+- Chạy lại Local, FedAvg, FedMSplit, Yin, Ours, `raw` và `raw_ns` (T lấy từ E12d) trên v2: 5 seed × 50 vòng, tổng 175 job. Mỗi job lưu xác suất dự đoán trên validation và test cho mọi trạng thái.
+
+**Ảnh hưởng của v2 lên kết quả gốc.** Ở trạng thái own, Brier v2 − v1 nằm trong khoảng −0,004 đến +0,004 cho mọi phương pháp và mọi ô. Như vậy rò rỉ ở bước chuẩn hoá của v1 không làm thay đổi kết luận nào của E06–E12.
+
+**Các quy tắc trộn** p = α·p_Local + (1 − α)·p_Fed, mọi α chỉ dùng validation:
+
+| Quy tắc | α |
+|---|---|
+| fed_only, local_only, fixed_0.5 | 0; 1; 0,5 |
+| global | α_g theo lưới, gộp các client trong cùng seed |
+| client_grid | α_c theo lưới, riêng từng client |
+| sample_shrink | α_s của E11 (mốc so sánh) |
+| closed_form | nghiệm liên tục, λ = 0 |
+| **ridge** | argmin Σ Brier + λ(α − α_g^LOCO)². Prior α_g^LOCO tính từ các client **khác** trong cùng seed. λ trên lưới {0 … 100}, chọn bằng inner 2-fold trên validation của từng client, cho từng (ô, base) |
+| sample_shrink_lp | dạng α_s nhưng dùng prior LOCO, để tách hiệu ứng của prior khỏi dạng ridge |
+| ridge_state | ridge với α riêng theo từng trạng thái kênh, fit trên dự đoán validation có mặt nạ mô phỏng |
+
+**Kiểm tra**
+- 175/175 job; split fit, val và test không giao nhau; nhãn validation khớp giữa mọi phương pháp.
+- Nghiệm đóng khớp brute-force trên lưới 10⁵ điểm (30 ca ngẫu nhiên).
+- Thống kê đủ gộp lại cho đúng nghiệm trên dữ liệu ghép.
+
+Kết quả ở `results_e13/mix/`: `alpha_by_client.csv`, `lambda.csv`, `summary.csv`, `contrasts.csv`, `base_v2.csv`.
+
+**Brier test (own) với base `raw`**
+
+| Quy tắc | S1 | S2 | S3 | MELD F | MELD I |
+|---|---|---|---|---|---|
+| fed_only | 0,384 | 0,483 | 0,396 | **0,554** | **0,654** |
+| local_only | 0,312 | 0,406 | 0,288 | 0,755 | 0,781 |
+| fixed_0.5 | **0,306** | 0,405 | 0,299 | 0,600 | 0,677 |
+| global | 0,340 | 0,407 | 0,283 | 0,561 | 0,658 |
+| client_grid | 0,336 | 0,403 | 0,289 | 0,574 | 0,662 |
+| closed_form | 0,336 | 0,403 | 0,288 | 0,574 | 0,662 |
+| sample_shrink | 0,333 | **0,399** | **0,280** | 0,564 | 0,658 |
+| ridge | 0,337 | 0,401 | **0,280** | 0,562 | 0,657 |
+
+**Contrast ridge − sample_shrink** (dương là ridge kém hơn)
+- **P, base `raw`:** CREMA S1 own +0,0035 và miss_v +0,0023; S2 miss_v +0,012 (p_holm 0,002). Các ô CREMA còn lại không khác. MELD tốt hơn đôi chút, −0,001 đến −0,002, nhưng với 6 cụm thì không kiểm định được.
+- **P2, các base khác:** 51/80 contrast âm, nhưng trong 7 contrast có ý nghĩa sau Holm thì 6 là dương.
+- **R, ridge − sample_shrink_lp:** 9/11 contrast có ý nghĩa là dương. Như vậy dạng ridge, chứ không phải prior LOCO, là phần làm kết quả kém đi.
+- **S, ridge_state − ridge (trạng thái mất kênh):** 14/14 contrast có ý nghĩa đều dương, tất cả ở CREMA, từ +0,015 đến +0,041. Fit α theo trạng thái trên validation có mặt nạ mô phỏng làm kết quả xấu đi.
+
+**λ được chọn.** CREMA 0,3–10. MELD F 100, tức gần như dùng nguyên prior gộp. FedMSplit 30–100. Khi λ lớn, ridge gần như trùng với global.
+
+**Kết luận E13**
+1. **Ridge liên tục không tốt hơn α_s theo lưới.** Ở CREMA kém đi chút ít nhưng có ý nghĩa (+0,002 đến +0,012); ở MELD tốt hơn khoảng 0,002. Bước trộn E11 vẫn là mặc định hợp lý; không nên thay chỉ để có nghiệm đóng.
+2. **Không nên dùng α riêng theo trạng thái kênh**, ít nhất khi ước lượng trên vài chục mẫu validation có mặt nạ mô phỏng. Dùng một α chung từ trạng thái own an toàn hơn.
+3. **Mọi quy tắc trộn đều không thắng một base mạnh.**
+   - Ở CREMA, FedMSplit không trộn (0,279; 0,379; 0,280) vẫn ngang hoặc tốt hơn mọi tổ hợp `raw` + Local. FedMSplit + Local không cải thiện thêm.
+   - Ở MELD, `raw` không trộn (0,554; 0,654) là tốt nhất; trộn Local chỉ làm kém đi 0,003–0,008.
+   - fixed_0.5 thắng ở CREMA S1 (0,306), nhưng đây là quan sát trên test, không được dùng để chọn.
+4. **Vì sao trộn thích ứng có giới hạn:** validation chỉ có khoảng 12 clip mỗi client ở CREMA. Mọi α ước lượng theo từng client đều nhiễu, và các phương án có tham số tự do chỉ còn khác nhau trong phạm vi nhiễu đó.
+
 ## 13. Giới hạn
 
 - Head tuyến tính trên encoder đóng băng. Chưa fine-tune; chưa phát hiện mặt. Siêu tham số lấy từ pilot.
 - Biết trạng thái là giả định thuận lợi. Nhiễu là nhiễu mô phỏng ở đặc trưng.
 - Tái lập FedMSplit/Yin trên head tuyến tính, không phải ResNet-18 end-to-end như paper. Không có bandit, lập lịch không dây, latency.
-- Không hiệu chỉnh nhiều so sánh. Partial/full, các seed và các fold dùng chung người.
+- E04–E12c không hiệu chỉnh nhiều so sánh. Partial/full, các seed và các fold dùng chung người. Từ E12d trở đi dùng bootstrap và sign-flip gom cụm (MELD theo nhân vật), p = (b+1)/(B+1), Holm trong từng family.
+- MELD chỉ có 6 cụm nhân vật, nên p nhỏ nhất đạt được là 0,028. Sau Holm, mọi contrast MELD từ E12d trở đi đều không thể có ý nghĩa; chỉ dựa vào độ lớn hiệu ứng và CI.
+- Chuẩn hoá đặc trưng ở v1 dùng cả mẫu validation và kênh không quan sát được. Protocol v2 (E13) đã sửa; mức thay đổi Brier không quá 0,004.
+- Validation vừa dùng cho early stopping vừa dùng để chọn giữa các phương án. E12f cho thấy cách này thiên vị phương án nhiễu nhất (holdout được chọn nhưng kém nhất trên test). Cần một tập inner-validation hoặc client dev riêng.
 - E07 là định nghĩa của chúng tôi, không phải tái lập.
 - E11/E12: validation mỗi client rất nhỏ (CREMA-D khoảng 12 clip, MELD 6–60 câu). Cùng một validation được dùng cho early stopping, chọn α và chọn T, nên các số liệu có thể hơi lạc quan cho các biến thể có nhiều siêu tham số. Trên CREMA-D, T tốt nhất của E12 nằm ở biên lưới; E12b cho thấy T = 0 (một donor) cho kết quả tương đương.
 
@@ -423,5 +609,7 @@ Trong WSL Ubuntu, venv `~/kltn-venv` (PyTorch 2.6.0+cu124), thư mục `MER_Full
 | E11 | `bash pipeline_e11.sh` (gồm `analyze_e11.py`) | `results_e11/` |
 | E12 | `bash pipeline_e12_resume.sh`, `bash pipeline_e12_t001.sh`, `python analyze_e12.py` (cần `results_e11/`) | `results_e12/` |
 | E12b | `bash pipeline_e12b.sh`, rồi `python analyze_e12.py` (phân tích chung với E12) | `results_e12/` |
+| E12d–E13 | `bash pipeline_e12d_e13.sh` (test → E12d → E12e → E12f → E13; resume theo config hash; `NPROC` mặc định 8) | `results_e12d/full`, `results_e12e/full`, `results_e12f/full`, `results_e13/base`, `results_e13/mix` |
+| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
 
 `pipeline_e12_resume.sh` chạy mỗi (kịch bản, biến thể, T) thành một tiến trình và bỏ qua các tệp đã có. Muốn chạy lại hết thì xóa `results_e12/*.pkl` và thêm `S3`/`I` vào vòng lặp của script.

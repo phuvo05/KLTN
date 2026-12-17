@@ -1,11 +1,11 @@
 # Báo cáo rút gọn: chọn kênh và chọn bên gửi trong pFL đa phương thức
 
-Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E12b). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
+Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E13). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
 
 Quy ước số liệu:
 - Thước đo là Brier (càng thấp càng tốt). Δ âm nghĩa là phương pháp đứng trước tốt hơn.
 - Khoảng tin cậy là bootstrap theo client.
-- p là kiểm định hoán vị dấu. Các p không được hiệu chỉnh cho nhiều phép so sánh.
+- p là kiểm định hoán vị dấu. Đến E12c, p chưa được hiệu chỉnh cho nhiều phép so sánh. Từ E12d trở đi, p được hiệu chỉnh bằng Holm và gom cụm theo nhân vật ở MELD; vì MELD chỉ có 6 cụm nên ở đó chỉ đọc độ lớn hiệu ứng.
 
 ## 1. Tóm tắt
 
@@ -79,6 +79,11 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 | E11 | Dừng sớm + trộn Local theo α | Gần phương pháp tốt nhất ở cả hai bộ dữ liệu; α co tốt hơn α riêng ở 16/16 ô |
 | E12 | CEB transfer utility | Trọng số theo khối kênh tốt hơn Ours; co EB không giúp và hại ở MELD I |
 | E12b | Prior theo donor, chọn một donor, co α khi trộn Local | Bỏ co utility; giữ co ở α; CREMA-D chỉ cần một donor |
+| E12c | raw so với raw_ns | Theo ngữ cảnh tốt hơn ở 9/11 ô mất kênh |
+| E12d | T từ Top1 tới Uniform | CREMA: T ≈ 0 (N_eff ≈ 1,1); MELD: T = 0,03 (N_eff 12–28). Chọn donor tốt hơn Uniform rất nhiều khi chưa trộn Local (−0,11 đến −0,19 ở CREMA), nhưng sau khi trộn Local thì gần như ngang |
+| E12e | Thiết kế 2⁴: self / pool / weighting / context | Context bật luôn có lợi khi mất kênh (CREMA −0,008 đến −0,031, p_holm < 0,01); full pool kém hơn block; thêm chính client vào pool = trộn Local ngầm (giúp CREMA, hại MELD). Giữ cấu hình `raw` |
+| E12f | Estimator utility | U tính in-sample lệch âm (MELD: 1% dương), nhưng top-5 donor trùng 68–88% với cross-fit nên kết quả cuối ngang nhau (|Δ| ≤ 0,004). Chọn trên validation lại chọn holdout, estimator kém nhất trên test |
+| E13 | Protocol v2 + trộn ridge | v2 đổi Brier ≤ 0,004. Ridge không tốt hơn α_s (CREMA +0,002 đến +0,012; MELD −0,002); α riêng theo trạng thái kém hơn có ý nghĩa (+0,015 đến +0,041) |
 
 ## 5. Thuật toán đề xuất (sau E12b)
 
@@ -100,7 +105,11 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 - Trên MELD, client là cặp (nhân vật, mùa phim), nên các client không độc lập theo người nói.
 
 **Các điểm cần kiểm soát cho thí nghiệm xác nhận:**
-- Ours được chọn chính client làm donor, còn utility theo khối kênh thì không.
-- Chuẩn hóa đặc trưng được tính trước khi tách validation; nên chuyển bước này ra sau khi chia tập.
+- Ours được chọn chính client làm donor, còn utility theo khối kênh thì không. E12e cho thấy việc thêm chính client vào pool tương đương trộn Local ngầm.
+- ~~Chuẩn hóa đặc trưng được tính trước khi tách validation.~~ Đã sửa trong protocol v2 (E13); Brier đổi không quá 0,004.
+- Validation đang được dùng cho cả dừng sớm lẫn chọn phương án. E12f cho thấy điều này thiên vị phương án nhiễu. Cần inner-validation hoặc client dev riêng.
+- MELD chỉ có 6 cụm nhân vật nên không đủ lực kiểm định sau hiệu chỉnh; cần thêm bộ dữ liệu hoặc gom client khác.
+
+**Chạy lại E12d–E13:** `bash pipeline_e12d_e13.sh` trong `MER_Full`, rồi xem `results_e12d/full`, `results_e12e/full`, `results_e12f/full` và `results_e13/mix`. Chi tiết ở REPORT_ALL, mục 12d–12g và 14.
 
 **Theo ngữ cảnh hay không (raw so với raw_ns, đã chạy xong):** trong 11 ô mất kênh, chọn donor theo ngữ cảnh tốt hơn ở 9 ô và có ý nghĩa (p < 0,05) ở 7 ô, cả khi đã trộn Local; không ô nào xấu đi có ý nghĩa. Lợi ích lớn nhất ở CREMA S3 (Brier −0,026), MELD mất audio (−0,009 đến −0,010) và chỉ còn text (−0,008). Mất video trên MELD gần như không đổi. Như vậy phần theo ngữ cảnh có giá trị riêng, độc lập với bước co. Chi tiết: REPORT_ALL mục 12c.
