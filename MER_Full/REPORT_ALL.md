@@ -367,6 +367,38 @@ Trung bình các trạng thái mất kênh (5 kịch bản): Yin + Local 0,492; 
 
 Điểm mạnh: ổn định trên cả hai bộ dữ liệu, và tốt nhất khi mất text. Điểm yếu: trên CREMA S1/S2 kém Yin + Local và Ours + Local khoảng 0,01–0,03.
 
+### 12c. Có điều kiện theo ngữ cảnh hay không: `raw` so với `raw_ns`
+
+Cả hai đều dùng utility không co và cùng lưới T (T chọn trên validation).
+- `raw`: mỗi trạng thái kênh s có utility và mô hình cá nhân riêng.
+- `raw_ns`: dùng một utility và một mô hình chung, lấy từ trạng thái own, cho mọi trạng thái.
+
+Bảng dưới là chênh lệch Brier test, `raw` − `raw_ns`; âm nghĩa là `raw` tốt hơn. Cột n là số client; p theo kiểm định hoán vị dấu, bootstrap theo client. Thư mục: `raw_ns_check.fqL4py/results_e12/`.
+
+| Ô | n | raw − raw_ns | p | +Local(α_s) | p |
+|---|---|---|---|---|---|
+| CREMA S1 miss_v | 91 | −0,011 | 0,0001 | −0,006 | 0,0006 |
+| CREMA S2 miss_v | 84 | −0,006 | 0,10 | −0,002 | 0,36 |
+| CREMA S3 miss_v | 84 | −0,026 | 0,0003 | −0,007 | 0,006 |
+| MELD F miss_a | 50 | −0,009 | <0,001 | −0,006 | <0,001 |
+| MELD F miss_t | 50 | −0,004 | 0,003 | −0,002 | 0,03 |
+| MELD F miss_v | 50 | 0,000 | 0,98 | −0,000 | 0,55 |
+| MELD F only_t | 50 | −0,009 | <0,001 | −0,007 | <0,001 |
+| MELD I miss_a | 36 | −0,010 | <0,001 | −0,007 | <0,001 |
+| MELD I miss_t | 36 | −0,002 | 0,27 | −0,000 | 0,92 |
+| MELD I miss_v | 36 | +0,002 | 0,06 | +0,001 | 0,37 |
+| MELD I only_t | 36 | −0,008 | 0,003 | −0,008 | <0,001 |
+
+Ở trạng thái own hai phương pháp trùng nhau, đúng như thiết kế.
+
+Kết luận:
+- Trong 11 ô mất kênh, chọn donor theo ngữ cảnh tốt hơn ở 9 ô và có ý nghĩa (p < 0,05) ở 7 ô, cả khi chưa và khi đã trộn Local.
+- Không ô nào xấu đi có ý nghĩa.
+- Lợi ích lớn nhất ở CREMA S3 (−0,026) và ở các trạng thái mất audio hoặc chỉ còn text trên MELD.
+- Mất video trên MELD gần như không đổi; kênh video vốn yếu nên utility của nó ít khác giữa các ngữ cảnh.
+
+Vì vậy phần "theo ngữ cảnh kênh" trong đề xuất có giá trị riêng, độc lập với bước co (E12 cho thấy bước co thường không giúp).
+
 ## 13. Giới hạn
 
 - Head tuyến tính trên encoder đóng băng. Chưa fine-tune; chưa phát hiện mặt. Siêu tham số lấy từ pilot.

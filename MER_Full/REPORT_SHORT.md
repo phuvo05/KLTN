@@ -103,4 +103,4 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 - Ours được chọn chính client làm donor, còn utility theo khối kênh thì không.
 - Chuẩn hóa đặc trưng được tính trước khi tách validation; nên chuyển bước này ra sau khi chia tập.
 
-**Đang chạy:** so sánh cặp `raw` với `raw_ns`, tức là utility không co, có và không có điều kiện theo ngữ cảnh kênh, cùng lưới T. Phép so sánh này tách riêng lợi ích của việc chọn donor theo trạng thái khỏi bước co Empirical Bayes.
+**Theo ngữ cảnh hay không (raw so với raw_ns, đã chạy xong):** trong 11 ô mất kênh, chọn donor theo ngữ cảnh tốt hơn ở 9 ô và có ý nghĩa (p < 0,05) ở 7 ô, cả khi đã trộn Local; không ô nào xấu đi có ý nghĩa. Lợi ích lớn nhất ở CREMA S3 (Brier −0,026), MELD mất audio (−0,009 đến −0,010) và chỉ còn text (−0,008). Mất video trên MELD gần như không đổi. Như vậy phần theo ngữ cảnh có giá trị riêng, độc lập với bước co. Chi tiết: REPORT_ALL mục 12c.
