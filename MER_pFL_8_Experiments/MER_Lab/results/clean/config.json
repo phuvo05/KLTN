@@ -1,0 +1,18 @@
+{
+  "seed": 0,
+  "seeds": 10,
+  "mods": 2,
+  "rounds": 25,
+  "steps": 8,
+  "lr": 0.8,
+  "prox": 0.05,
+  "risk": 1.0,
+  "noise": 3.0,
+  "k": 8,
+  "cal": 8,
+  "data": "",
+  "out": "results/clean",
+  "scenario": "clean",
+  "python": "3.12.16",
+  "numpy": "2.3.5"
+}
