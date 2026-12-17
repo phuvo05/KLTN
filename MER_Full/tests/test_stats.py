@@ -1,0 +1,38 @@
+"""Tests for core.stats. Run from MER_Full/: python -m tests.test_stats"""
+import sys
+
+import numpy as np
+
+from core.stats import holm, paired_test
+
+FAILED = []
+
+
+def check(name, cond):
+    print(('PASS ' if cond else 'FAIL ') + name, flush=True)
+    if not cond:
+        FAILED.append(name)
+
+
+rng = np.random.default_rng(1)
+d = rng.normal(-.02, .01, 60)
+r = paired_test(d, B=4000)
+check('mean is client mean', np.isclose(r['mean'], d.mean()))
+check('clear effect: CI excludes 0, p is the Monte Carlo floor', r['hi'] < 0 and np.isclose(r['p'], 1 / 4001))
+z = rng.normal(0, .01, 60); z -= z.mean()
+check('zero-mean delta: p close to 1', paired_test(z, B=4000)['p'] > .9)
+check('singleton clusters == no clusters', paired_test(d, clusters=np.arange(60), B=2000, seed=3) ==
+      paired_test(d, B=2000, seed=3))
+# 6 clusters, all clients of a cluster share one sign -> at most 2^6 sign patterns -> p >= 2/64
+cl = np.repeat(np.arange(6), 10); dd = np.repeat(rng.choice([-1, 1], 6) * .01 + .0, 10) - .02
+rc = paired_test(dd, clusters=cl, B=4000)
+check('clustered sign-flip is coarser than client-level (p >= 2/64 floor)', rc['p'] >= 2 / 64 - .01
+      and rc['n_clusters'] == 6)
+check('n and n_clusters reported', rc['n'] == 60)
+check('Holm matches hand calculation', np.allclose(holm([.01, .04, .03, .005]), [.03, .06, .06, .02]))
+check('Holm keeps order and caps at 1', np.allclose(holm([.5, .9]), [1, 1]))
+try:
+    paired_test([.1, np.nan]); check('NaN rejected', False)
+except ValueError:
+    check('NaN rejected', True)
+print('FAILED:', FAILED if FAILED else 'none'); sys.exit(1 if FAILED else 0)
