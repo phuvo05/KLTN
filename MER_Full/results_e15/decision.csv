@@ -1,0 +1,8 @@
+family,eligible,dev_better_scenarios,test_better_002,test_worse_002,test_mean_delta,keep
+T_scn,True,2,1,0,-0.0005293492505696843,False
+T_glob,True,1,2,0,-0.002344718080425982,False
+unc,True,5,1,0,-0.0015967746282197558,False
+ent,True,3,3,0,-0.002597378178646095,True
+mod,True,5,0,0,-0.0005160138566014753,False
+ctx,True,0,0,0,0.0,False
+T_client,False,5,2,2,0.0022663466599533604,False

@@ -1,6 +1,6 @@
 # Báo cáo rút gọn: chọn kênh và chọn bên gửi trong pFL đa phương thức
 
-Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E14). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
+Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E15). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
 
 Quy ước số liệu:
 - Thước đo là Brier (càng thấp càng tốt). Δ âm nghĩa là phương pháp đứng trước tốt hơn.
@@ -19,6 +19,7 @@ Quy ước số liệu:
   - Bước co Empirical Bayes trên utility từng cặp donor thì không giúp.
 - **Chọn bên gửi theo trạng thái kênh chỉ có lợi ở trạng thái mất kênh,** và lợi ích này nhỏ.
 - **Gate nhận/từ chối cập nhật từ donor (E14) không giúp.** Sau khi trộn Local, mọi gate chỉ ngang "nhận luôn" ở CREMA và kém hơn 0,04–0,19 Brier ở MELD. Theo luật đăng ký trước, không gate nào được giữ.
+- **Nhiệt độ thích ứng theo entropy mục tiêu (E15) được giữ, nhưng lợi ích nhỏ.** CREMA giảm 0,002–0,008 Brier (chỉ S2 có ý nghĩa sau Holm), MELD giữ T cũ. Lợi ích chỉ có sau khi trộn Local.
 
 ## 2. Thiết lập
 
@@ -86,6 +87,7 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 | E12f | Estimator utility | U tính in-sample lệch âm (MELD: 1% dương), nhưng top-5 donor trùng 68–88% với cross-fit nên kết quả cuối ngang nhau (|Δ| ≤ 0,004). Chọn trên validation lại chọn holdout, estimator kém nhất trên test |
 | E13 | Protocol v2 + trộn ridge | v2 đổi Brier ≤ 0,004. Ridge không tốt hơn α_s (CREMA +0,002 đến +0,012; MELD −0,002); α riêng theo trạng thái kém hơn có ý nghĩa (+0,015 đến +0,041) |
 | E14 | Gate nhận/từ chối cập nhật donor (U train, cross-fit, aggregate, LCB, hiệu chỉnh bias) | Kết quả âm. Utility train ở MELD lệch gần như thuần hằng số (share 0,99), nên thứ hạng donor vẫn đúng. Mọi gate sau trộn Local: CREMA ngang `always` (|Δ| ≤ 0,004, Harm giảm), MELD kém hơn 0,04–0,19 vì gate đóng dần trên chính quỹ đạo của nó. Không gate nào đạt luật đăng ký trước; giữ Raw + sample_shrink |
+| E15 | Nhiệt độ thích ứng: T cố định chọn lại, theo độ bất định, theo entropy mục tiêu, theo kênh, theo ngữ cảnh (chọn cross-client 2-fold) | Chỉ family entropy (ent) đạt luật đăng ký trước: CREMA S1/S2/S3 −0,003/−0,008/−0,002 (S2 Holm 0,046), mất video −0,011 đến −0,018; MELD chọn lại T0 (Δ = 0). Trước trộn, ent làm CREMA S2/S3 kém đi +0,024/+0,031. Giữ ent, `always` vẫn là đối chứng |
 
 ## 5. Thuật toán đề xuất (sau E12b)
 
@@ -98,6 +100,8 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 **Điểm yếu:** trên CREMA S1/S2, kém Yin + Local và Ours + Local khoảng 0,01–0,03.
 
 E14 thử thêm một gate trước bước 3 (chỉ nhận cập nhật khi utility ước lượng > 0). Gate này không cải thiện Brier ở đâu, nên thuật toán giữ nguyên.
+
+E15 thay T cố định ở bước 2 bằng T sao cho entropy chuẩn hoá của trọng số donor bằng h (h chọn cross-client 2-fold; CREMA chọn h = 0,25–0,5, tức khoảng 2–5 donor hiệu dụng; MELD giữ T0).
 
 ## 6. Giới hạn và việc đang làm
 

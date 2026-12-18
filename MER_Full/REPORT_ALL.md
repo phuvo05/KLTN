@@ -1,4 +1,4 @@
-# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E13)
+# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E15)
 
 Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier (↓, tổng bình phương sai số trên các lớp, trung bình theo mẫu); khoảng tin cậy là bootstrap 95% theo người nhận/client (10.000 lượt) sau khi trung bình seed; p là kiểm định hoán vị dấu hai phía. Đến E12c có nhiều phép so sánh và không hiệu chỉnh, nên p quanh 0,01–0,05 chỉ là gợi ý. Từ E12d trở đi, p được hiệu chỉnh bằng Holm, gom cụm theo nhân vật ở MELD (mục 13). "lower/higher" là số người có Brier thấp hơn/cao hơn.
 
@@ -26,6 +26,8 @@ Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier
    - Sửa rò rỉ chuẩn hoá (protocol v2) thay đổi Brier không quá 0,004.
 
 12. **Gate nhận/từ chối cập nhật donor (E14, mục 12h): kết quả âm.** Mọi gate nhị phân (U train, cross-fit, vòng trước, aggregate out-of-fold, LCB, hiệu chỉnh bias bằng donor mốc) đều không vượt "nhận luôn" sau khi trộn Local. Ở CREMA chúng ngang nhau; ở MELD chúng kém hơn 0,04–0,19 Brier, vì gate đóng dần trên chính quỹ đạo của nó. Theo luật đăng ký trước, không gate nào được giữ. Utility train ở MELD lệch gần như thuần hằng số (share ≈ 0,99), nên softmax theo thứ hạng vẫn đúng.
+
+13. **Nhiệt độ thích ứng (E15, mục 12i): giữ ent, lợi ích nhỏ.** Chọn T sao cho entropy trọng số donor bằng h (h chọn cross-client 2-fold) là family duy nhất đạt luật đăng ký trước. Kết quả: CREMA S1/S2/S3 giảm 0,003/0,008/0,002 Brier (chỉ S2 có ý nghĩa sau Holm), MELD giữ T0. Lợi ích chỉ xuất hiện sau khi trộn Local; trước trộn, T cao hơn làm CREMA S2/S3 kém đi. Khi mất video ở CREMA, mức giảm rõ hơn (0,011–0,018, có ý nghĩa).
 
 Gợi ý hướng đề tài (cập nhật sau E12b): **trọng số donor theo utility của từng khối kênh, có điều kiện theo ngữ cảnh kênh và không co utility, cộng với trọng số tin-vào-Local co theo Empirical Bayes** (thuật toán ở mục 12b). Phần đóng góp nên nhấn vào:
 - trộn Local có co α, vì đây là phần cho tính ổn định trên cả hai bộ dữ liệu;
@@ -732,6 +734,71 @@ Luật: sau khi trộn, ở trạng thái own, một gate được giữ nếu t
 - Quỹ đạo `audit80` bỏ 20% mẫu fitting, nên nó không phải quỹ đạo thật của phương pháp.
 - Tất cả là dữ liệu phát triển: mọi khẳng định cần xác nhận trên cohort khác.
 
+### 12i. E15: nhiệt độ thích ứng (`results_e15/`)
+
+**Câu hỏi.** E12d–E14 dùng một T cố định cho mỗi kịch bản (T0: S1 0,001; S2/S3 0,0003; MELD F/I 0,03). E15 hỏi: chọn T theo cách khác, hoặc cho T thay đổi theo từng (client, trạng thái, khối kênh, vòng), có tốt hơn T0 không? Phương pháp nền vẫn là `always` của E14 (Raw + sample_shrink, không gate).
+
+**Thiết kế (đăng ký trước trong `preregistration_e15.json`).**
+- 6 family được xét giữ:
+  - **T_scn:** T cố định chọn lại cho từng kịch bản.
+  - **T_glob:** một T chung cho cả bộ dữ liệu.
+  - **unc:** T = T0 + γ·√(mean SE²), với γ ∈ {0,25; 0,5; 1; 2; 5; 10}.
+  - **ent:** T được tìm bằng chia đôi sao cho entropy chuẩn hoá của trọng số donor bằng h, với h ∈ {0,1; 0,25; 0,5; 0,75; 0,9}.
+  - **mod:** nhân T của một kênh với ×0,1 hoặc ×10.
+  - **ctx:** nhân T của khối có ngữ cảnh với ×0,1 hoặc ×10.
+- **T_client** chọn T trên validation của chính client, nên chỉ để thăm dò, không được xét giữ.
+- **Chọn cấu hình:** dùng cross-client 2-fold. Mỗi fold chọn cấu hình theo Brier validation (đã trộn, own) của fold còn lại; hoà thì chọn base. Cách này không chọn trên chính validation dùng cho checkpoint và α (vấn đề 6, 12).
+- **Kiểm định:** contrast sel − base trên test, own, sau trộn, Holm trong family "E15" (30 test).
+- **Luật giữ:** một family chỉ được giữ khi đạt cả hai điều kiện:
+  1. Lợi ích validation ngoài fold tốt hơn base ở ≥ 3/5 kịch bản.
+  2. Trên test, ΔBrier ≤ −0,002 ở ≥ 3/5 kịch bản và không kịch bản nào > +0,002.
+  Nếu nhiều family đạt, chọn family có lợi ích validation trung bình lớn nhất.
+
+**Kiểm tra (`checks.json`).**
+- Đủ 695/695 job.
+- Không có xác suất lỗi, không trùng mẫu giữa các split.
+- base khớp bit-for-bit với E14 `always` (1865 hàng, max |Δ| = 0).
+- Kích thước fold: CREMA 46/45 client, MELD 25/25 client.
+- Kiểm tra Brier và contrast bằng tay đều khớp.
+
+**Kết quả chính (Brier test, own, sau trộn; Δ = sel − base, âm là tốt hơn):**
+
+| Family | CREMA S1 | CREMA S2 | CREMA S3 | MELD F | MELD I | Val. tốt hơn | Test ≤ −0,002 | Giữ |
+|---|---|---|---|---|---|---|---|---|
+| T_scn | 0 | −0,0037 | +0,0011 | 0 | 0 | 2/5 | 1 | không |
+| T_glob | **−0,0096** (Holm 0,042) | −0,0028 | +0,0007 | 0 | 0 | 1/5 | 2 | không |
+| unc | −0,0016 | −0,0041 | +0,0007 | −0,0013 | −0,0017 | 5/5 | 1 | không |
+| **ent** | −0,0032 | **−0,0076** (Holm 0,046) | −0,0022 | 0 | 0 | 3/5 | 3 | **có** |
+| mod | −0,0003 | −0,0002 | +0,0003 | −0,0015 | −0,0009 | 5/5 | 0 | không |
+| ctx | 0 | 0 | 0 | 0 | 0 | 0/5 | 0 | không |
+| T_client (thăm dò) | | | | | | 5/5 | 2 (2 kịch bản tệ hơn > +0,002) | không xét |
+
+Brier tuyệt đối của base và sel_ent: S1 0,333 → 0,330; S2 0,399 → 0,392; S3 0,280 → 0,278. MELD giữ nguyên (F 0,564; I 0,658).
+
+**Family ent được chọn.**
+- **CREMA:** cả 6 lượt chọn đều lấy h = 0,25 (S1 cả hai fold, S3 fold 0) hoặc h = 0,5 (S2 cả hai fold, S3 fold 1).
+- **MELD:** cả 4 lượt chọn đều giữ base (T0 = 0,03). Ở MELD, ent không đổi gì; mọi lợi ích nằm ở CREMA.
+- **Ý nghĩa của h:**
+  - h = 0,25 tương ứng T trung vị khoảng 0,006–0,015, tức khoảng 2 donor hiệu dụng.
+  - h = 0,5 tương ứng T khoảng 0,01–0,04, tức khoảng 4–5 donor hiệu dụng.
+  - Vì vậy, thực chất ent nới T0 ở CREMA (vốn gần Top1) lên trộn vài donor, và giữ entropy ổn định qua các vòng.
+- **Fallback:** lỗi chia đôi ('below') rất hiếm, khoảng 0–0,02% số lần tính.
+
+**Đọc kết quả thận trọng.**
+1. **Hiệu ứng nhỏ.** Chỉ CREMA S2 có ý nghĩa sau Holm. S3 vừa chạm ngưỡng (−0,00217 so với ngưỡng −0,002). ent đạt luật đúng ở mức tối thiểu 3/5, và cả 3 kịch bản đều thuộc CREMA.
+2. **Lợi ích chỉ có sau khi trộn.** Trước trộn, ent kém hơn base ở CREMA S2 (+0,024) và S3 (+0,031), cả hai có ý nghĩa. Trộn nhiều donor hơn làm mô hình donor kém hơn khi đứng một mình, nhưng nó bổ sung cho Local tốt hơn sau bước trộn α. Vì vậy, lợi ích của T phụ thuộc vào bước trộn.
+3. **Lợi ích rõ hơn khi mất kênh video.** CREMA miss_v: S1 −0,011, S2 −0,018, cả hai Holm 0,0066. T_glob và unc cũng cải thiện miss_v. Điều này khớp với E12: utility theo khối có ích nhất khi mất kênh.
+4. **CREMA S1 vẫn kém Local.** sel_ent đạt 0,330, còn Local đạt 0,312. ent không sửa được vấn đề này. Ở S2 và S3, sel_ent tốt hơn Local (0,392 so với 0,406; 0,278 so với 0,288).
+5. **Validation và test không cùng chiều ở T_glob.** T_glob cho mức giảm test lớn nhất có ý nghĩa ở S1 (−0,0096), nhưng validation ngoài fold lại chấm nó kém hơn base ở S1, nên nó không đạt điều kiện 1. Luật chọn theo validation, nên mình không đổi theo test.
+6. **unc và mod nhất quán nhưng quá nhỏ.** Cả hai tốt hơn trên validation ở 5/5 kịch bản, nhưng mức giảm trên test chỉ 0,001–0,004, không đủ ngưỡng 0,002 ở 3 kịch bản.
+
+**Quyết định.** Theo luật đăng ký trước, **giữ ent** (chọn h theo cross-client 2-fold). Kết quả thực tế: CREMA dùng h = 0,25–0,5, MELD giữ T0. Phương pháp từ E16 trở đi là Raw + sample_shrink + T theo ent. Cấu hình E14 `always` (T0) vẫn là đối chứng chính, vì lợi ích nhỏ và chỉ có ở CREMA.
+
+**Giới hạn riêng của E15:**
+- Fold chọn chỉ có 25 client ở MELD; validation mỗi client vẫn nhỏ.
+- Ngưỡng 0,002 gần với độ lớn hiệu ứng thật, nên quyết định giữ nhạy với nhiễu (S3: −0,00217).
+- Tất cả là dữ liệu phát triển; cần xác nhận lại ở E16–E19 và trên cohort khác.
+
 ## 13. Giới hạn
 
 - Head tuyến tính trên encoder đóng băng. Chưa fine-tune; chưa phát hiện mặt. Siêu tham số lấy từ pilot.
@@ -744,6 +811,7 @@ Luật: sau khi trộn, ở trạng thái own, một gate được giữ nếu t
 - E07 là định nghĩa của chúng tôi, không phải tái lập.
 - E11/E12: validation mỗi client rất nhỏ (CREMA-D khoảng 12 clip, MELD 6–60 câu). Cùng một validation được dùng cho early stopping, chọn α và chọn T, nên các số liệu có thể hơi lạc quan cho các biến thể có nhiều siêu tham số. Trên CREMA-D, T tốt nhất của E12 nằm ở biên lưới; E12b cho thấy T = 0 (một donor) cho kết quả tương đương.
 - E14: fit phụ của cross-fit ở CREMA S1/S2 chạy ít bước SGD hơn fit chính (batch 32 trên n ≈ 23–46), nên chênh lệch cf − train lẫn hiệu ứng tối ưu với hiệu ứng dữ liệu. Tập fresh ở CREMA chỉ 4–9 mẫu mỗi client. Chọn κ trên validation đi ngược với test ở CREMA (validation chọn κ = 0).
+- E15: T được chọn cross-client 2-fold (fold MELD chỉ 25 client). Family ent được giữ ở mức tối thiểu của luật (3/5 kịch bản, S3 chỉ −0,00217 so với ngưỡng −0,002); lợi ích chỉ có ở CREMA và chỉ sau khi trộn Local.
 
 ## 14. Chạy lại
 
@@ -762,6 +830,7 @@ Trong WSL Ubuntu, venv `~/kltn-venv` (PyTorch 2.6.0+cu124), thư mục `MER_Full
 | E12b | `bash pipeline_e12b.sh`, rồi `python analyze_e12.py` (phân tích chung với E12) | `results_e12/` |
 | E12d–E13 | `bash pipeline_e12d_e13.sh` (test → E12d → E12e → E12f → E13; resume theo config hash; `NPROC` mặc định 8) | `results_e12d/full`, `results_e12e/full`, `results_e12f/full`, `results_e13/base`, `results_e13/mix` |
 | E14a–e | `bash pipeline_e14.sh` (test → a → b → c → d → `analyze_e14 --stage all`; resume theo config hash). Tính lại p exact cho E12d–E13: `python -m experiments.recheck_exact` | `results_e14/{a,b,c,d,e}`, `results_e14/checks.json`, `results_exact/` |
-| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13`, `test_e14` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
+| E15 | `bash pipeline_e15.sh` (test → a → b → c → d → `analyze_e15`; resume theo config hash) | `results_e15/{a,b,c,d}`, `results_e15/*.csv`, `results_e15/checks.json` |
+| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13`, `test_e14`, `test_e15` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
 
 `pipeline_e12_resume.sh` chạy mỗi (kịch bản, biến thể, T) thành một tiến trình và bỏ qua các tệp đã có. Muốn chạy lại hết thì xóa `results_e12/*.pkl` và thêm `S3`/`I` vào vòng lặp của script.

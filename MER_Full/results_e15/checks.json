@@ -1,0 +1,41 @@
+{
+ "a": {
+  "jobs_expected": 250,
+  "jobs_found": 250,
+  "missing": []
+ },
+ "b": {
+  "jobs_expected": 150,
+  "jobs_found": 150,
+  "missing": []
+ },
+ "c": {
+  "jobs_expected": 125,
+  "jobs_found": 125,
+  "missing": []
+ },
+ "d": {
+  "jobs_expected": 170,
+  "jobs_found": 170,
+  "missing": []
+ },
+ "invalid_probability_arrays": 0,
+ "split_overlap_samples": 0,
+ "yv_yt_mismatch_vs_local": 0,
+ "base_vs_e14_always": {
+  "n": 1865,
+  "max_abs_diff": 0.0
+ },
+ "fold_sizes": {
+  "crema": [
+   46,
+   45
+  ],
+  "meld": [
+   25,
+   25
+  ]
+ },
+ "manual_brier_check": true,
+ "manual_contrast_check": true
+}
