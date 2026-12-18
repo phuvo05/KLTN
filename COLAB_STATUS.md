@@ -105,6 +105,13 @@ SHA-256 unchanged); tests 0 failed; CUDA Tesla T4. CREMA-D full: 59 shards × 16
 Local `MELD.Raw.tar.gz` SHA-256 `a56b4407d574195cbce470d86f9c9d72fcfea59b0e34502ecd4babee4a5c613e` (Drive copies only
 size-checked). Results, verification and hand-off: not yet available.
 
+## 2026-12-18 · G01: IEMOCAP mirror downloaded locally (audio + text only)
+
+On the user's request, `AbstractTTS/IEMOCAP` (Hugging Face, unofficial mirror, revision `9f1696a1…`) was downloaded to
+`data/iemocap_hf/<revision>/` (1.4 GB, 3 parquet files, SHA-256 OK; not in Git). 10039 utterances, 5 sessions, soft
+labels and transcripts, **no video**. Details and caveats in `PROVENANCE.md` next to the data. G01 stays BLOCKED for
+A/V/T: the licence of the mirror must be confirmed by the user and video needs the official release.
+
 ## What the user must do next
 
 Default Drive folder is now `MyDrive/KLTN_colab/G02/` (notebook `DRIVE`, config `drive_root`).
