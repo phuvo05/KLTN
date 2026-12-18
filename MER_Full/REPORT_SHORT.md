@@ -1,11 +1,11 @@
 # Báo cáo rút gọn: chọn kênh và chọn bên gửi trong pFL đa phương thức
 
-Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E13). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
+Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E14). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
 
 Quy ước số liệu:
 - Thước đo là Brier (càng thấp càng tốt). Δ âm nghĩa là phương pháp đứng trước tốt hơn.
 - Khoảng tin cậy là bootstrap theo client.
-- p là kiểm định hoán vị dấu. Đến E12c, p chưa được hiệu chỉnh cho nhiều phép so sánh. Từ E12d trở đi, p được hiệu chỉnh bằng Holm và gom cụm theo nhân vật ở MELD; vì MELD chỉ có 6 cụm nên ở đó chỉ đọc độ lớn hiệu ứng.
+- p là kiểm định hoán vị dấu. Đến E12c, p chưa được hiệu chỉnh cho nhiều phép so sánh. Từ E12d trở đi, p được hiệu chỉnh bằng Holm và gom cụm theo nhân vật ở MELD; vì MELD chỉ có 6 cụm nên ở đó chỉ đọc độ lớn hiệu ứng. Từ E14, khi có ≤ 12 cụm thì dùng sign-flip chính xác (p nhỏ nhất ở MELD là 2/64 = 0,03125); tính lại E12d–E13 bằng p chính xác không đổi kết luận nào.
 
 ## 1. Tóm tắt
 
@@ -18,6 +18,7 @@ Quy ước số liệu:
   - Phần đo utility theo từng khối kênh và từng ngữ cảnh kênh có lợi thật, rõ nhất khi mất text trên MELD.
   - Bước co Empirical Bayes trên utility từng cặp donor thì không giúp.
 - **Chọn bên gửi theo trạng thái kênh chỉ có lợi ở trạng thái mất kênh,** và lợi ích này nhỏ.
+- **Gate nhận/từ chối cập nhật từ donor (E14) không giúp.** Sau khi trộn Local, mọi gate chỉ ngang "nhận luôn" ở CREMA và kém hơn 0,04–0,19 Brier ở MELD. Theo luật đăng ký trước, không gate nào được giữ.
 
 ## 2. Thiết lập
 
@@ -84,6 +85,7 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 | E12e | Thiết kế 2⁴: self / pool / weighting / context | Context bật luôn có lợi khi mất kênh (CREMA −0,008 đến −0,031, p_holm < 0,01); full pool kém hơn block; thêm chính client vào pool = trộn Local ngầm (giúp CREMA, hại MELD). Giữ cấu hình `raw` |
 | E12f | Estimator utility | U tính in-sample lệch âm (MELD: 1% dương), nhưng top-5 donor trùng 68–88% với cross-fit nên kết quả cuối ngang nhau (|Δ| ≤ 0,004). Chọn trên validation lại chọn holdout, estimator kém nhất trên test |
 | E13 | Protocol v2 + trộn ridge | v2 đổi Brier ≤ 0,004. Ridge không tốt hơn α_s (CREMA +0,002 đến +0,012; MELD −0,002); α riêng theo trạng thái kém hơn có ý nghĩa (+0,015 đến +0,041) |
+| E14 | Gate nhận/từ chối cập nhật donor (U train, cross-fit, aggregate, LCB, hiệu chỉnh bias) | Kết quả âm. Utility train ở MELD lệch gần như thuần hằng số (share 0,99), nên thứ hạng donor vẫn đúng. Mọi gate sau trộn Local: CREMA ngang `always` (|Δ| ≤ 0,004, Harm giảm), MELD kém hơn 0,04–0,19 vì gate đóng dần trên chính quỹ đạo của nó. Không gate nào đạt luật đăng ký trước; giữ Raw + sample_shrink |
 
 ## 5. Thuật toán đề xuất (sau E12b)
 
@@ -94,6 +96,8 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 
 **Điểm mạnh:** ổn định trên cả hai bộ dữ liệu; tốt nhất khi mất text.
 **Điểm yếu:** trên CREMA S1/S2, kém Yin + Local và Ours + Local khoảng 0,01–0,03.
+
+E14 thử thêm một gate trước bước 3 (chỉ nhận cập nhật khi utility ước lượng > 0). Gate này không cải thiện Brier ở đâu, nên thuật toán giữ nguyên.
 
 ## 6. Giới hạn và việc đang làm
 

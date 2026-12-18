@@ -1,0 +1,84 @@
+{
+ "a": {
+  "jobs_expected": 50,
+  "jobs_found": 50,
+  "missing": [],
+  "audit_rows": 62130,
+  "decomposition_rows": 341715,
+  "max_sum_r": 9.769962616701378e-15,
+  "max_identity_err": 5.684341886080802e-14
+ },
+ "b": {
+  "a": {
+   "jobs_expected": 50,
+   "jobs_found": 50,
+   "missing": []
+  },
+  "b": {
+   "jobs_expected": 150,
+   "jobs_found": 150,
+   "missing": []
+  },
+  "invalid_probability_arrays": 0,
+  "split_overlap_samples": 0,
+  "yv_yt_mismatch_vs_local": 0,
+  "always_vs_e13_raw": {
+   "n": 1865,
+   "max_abs_diff": 0.0
+  },
+  "manual_brier_check": "True",
+  "manual_contrast_check": true
+ },
+ "c": {
+  "a": {
+   "jobs_expected": 50,
+   "jobs_found": 50,
+   "missing": []
+  },
+  "c": {
+   "jobs_expected": 75,
+   "jobs_found": 75,
+   "missing": []
+  },
+  "invalid_probability_arrays": 0,
+  "split_overlap_samples": 0,
+  "yv_yt_mismatch_vs_local": 0,
+  "always_vs_e13_raw": {
+   "n": 1865,
+   "max_abs_diff": 0.0
+  },
+  "manual_brier_check": "True",
+  "manual_contrast_check": true
+ },
+ "d": {
+  "a": {
+   "jobs_expected": 50,
+   "jobs_found": 50,
+   "missing": []
+  },
+  "b": {
+   "jobs_expected": 150,
+   "jobs_found": 150,
+   "missing": []
+  },
+  "c": {
+   "jobs_expected": 75,
+   "jobs_found": 75,
+   "missing": []
+  },
+  "d": {
+   "jobs_expected": 200,
+   "jobs_found": 200,
+   "missing": []
+  },
+  "invalid_probability_arrays": 0,
+  "split_overlap_samples": 0,
+  "yv_yt_mismatch_vs_local": 0,
+  "always_vs_e13_raw": {
+   "n": 1865,
+   "max_abs_diff": 0.0
+  },
+  "manual_brier_check": "True",
+  "manual_contrast_check": true
+ }
+}

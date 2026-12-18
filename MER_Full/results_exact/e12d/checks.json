@@ -1,0 +1,17 @@
+{
+ "jobs_expected": 475,
+ "jobs_found": 475,
+ "missing": [],
+ "status": "complete",
+ "invalid_probability_arrays": 0,
+ "local_split_mismatch": 0,
+ "fallback_rate_max": 0.0,
+ "recheck_first_A_contrast": {
+  "table": -0.07615346819210142,
+  "manual": -0.07615346819210142
+ },
+ "recheck_brier": {
+  "vectorised": 0.48020846253193117,
+  "loop": 0.48020846253193117
+ }
+}

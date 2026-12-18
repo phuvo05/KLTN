@@ -20,3 +20,7 @@ MER_Full/results_e1[2-9]*/*/jobs/
 MER_Full/results_e1[2-9]*/*/per_client.csv
 MER_Full/results_e1[2-9]*/*/*.tmp*
 MER_Full/results_e1[2-9]*/*/alpha_by_client.csv
+# E14: per-decision audit rows and per-client tables of the exact-p recheck stay local
+MER_Full/results_e14/a/audit_decisions.csv.gz
+MER_Full/results_exact/*/per_client.csv
+MER_Full/results_exact/*/alpha_by_client.csv

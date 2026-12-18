@@ -1,0 +1,9 @@
+{
+ "jobs_expected": 125,
+ "jobs_found": 125,
+ "missing": [],
+ "status": "complete",
+ "invalid_probability_arrays": 0,
+ "crossfit_scored_equals_subset": true,
+ "audit_train_self_overlap": 1.0
+}

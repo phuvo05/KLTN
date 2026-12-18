@@ -25,6 +25,8 @@ Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier
    - Trộn Local bằng nghiệm ridge liên tục, hoặc với α riêng theo trạng thái kênh, không tốt hơn α_s theo lưới của E11; bản theo trạng thái còn kém hơn có ý nghĩa.
    - Sửa rò rỉ chuẩn hoá (protocol v2) thay đổi Brier không quá 0,004.
 
+12. **Gate nhận/từ chối cập nhật donor (E14, mục 12h): kết quả âm.** Mọi gate nhị phân (U train, cross-fit, vòng trước, aggregate out-of-fold, LCB, hiệu chỉnh bias bằng donor mốc) đều không vượt "nhận luôn" sau khi trộn Local. Ở CREMA chúng ngang nhau; ở MELD chúng kém hơn 0,04–0,19 Brier, vì gate đóng dần trên chính quỹ đạo của nó. Theo luật đăng ký trước, không gate nào được giữ. Utility train ở MELD lệch gần như thuần hằng số (share ≈ 0,99), nên softmax theo thứ hạng vẫn đúng.
+
 Gợi ý hướng đề tài (cập nhật sau E12b): **trọng số donor theo utility của từng khối kênh, có điều kiện theo ngữ cảnh kênh và không co utility, cộng với trọng số tin-vào-Local co theo Empirical Bayes** (thuật toán ở mục 12b). Phần đóng góp nên nhấn vào:
 - trộn Local có co α, vì đây là phần cho tính ổn định trên cả hai bộ dữ liệu;
 - utility theo khối kênh và ngữ cảnh, vì đây là phần cho lợi ích khi mất kênh mạnh.
@@ -418,7 +420,7 @@ Câu hỏi: lợi ích của `raw` đến từ việc chọn donor sắc nét, h
 
 **Thống kê**
 - Bootstrap ghép cặp, p dùng sign-flip, Holm trong từng family.
-- MELD gom cụm theo nhân vật, nên chỉ có 6 cụm. Với 6 cụm, p nhỏ nhất đạt được là 2/2⁶ ≈ 0,028; sau Holm trên 10 contrast, không contrast MELD nào có thể đạt p_holm < 0,05. Vì vậy với MELD, báo cáo dựa vào độ lớn hiệu ứng và CI, không dựa vào p.
+- MELD gom cụm theo nhân vật, nên chỉ có 6 cụm. Với 6 cụm, sign-flip chính xác có p nhỏ nhất là 2/2⁶ = 0,03125 (bản đầu của báo cáo ghi ≈ 0,028; đó là xấp xỉ Monte Carlo (b+1)/(B+1), không phải 2/2⁶, xem mục 12h); sau Holm trên 10 contrast, không contrast MELD nào có thể đạt p_holm < 0,05. Vì vậy với MELD, báo cáo dựa vào độ lớn hiệu ứng và CI, không dựa vào p.
 
 **Kiểm tra**
 - Tái lập E12c giống hệt cả 19380/19380 bản ghi.
@@ -582,17 +584,166 @@ Kết quả ở `results_e13/mix/`: `alpha_by_client.csv`, `lambda.csv`, `summar
    - fixed_0.5 thắng ở CREMA S1 (0,306), nhưng đây là quan sát trên test, không được dùng để chọn.
 4. **Vì sao trộn thích ứng có giới hạn:** validation chỉ có khoảng 12 clip mỗi client ở CREMA. Mọi α ước lượng theo từng client đều nhiễu, và các phương án có tham số tự do chỉ còn khác nhau trong phạm vi nhiễu đó.
 
+### 12h. E14: khi nào nên nhận kiến thức từ donor (gate trước bước cập nhật)
+
+**Câu hỏi.** Ở mỗi vòng, client nhận ứng viên Raw A (bản cập nhật E12 sau EMA) hoặc giữ bản local R, theo `P = R + g(A − R)` với g ∈ [0, 1]. Câu hỏi là có quy tắc g nào, chấm trên dữ liệu fitting, giảm được Harm so với nhận luôn (`always` ≡ Raw E13) mà không làm Brier kém đi hay không.
+
+**Thiết lập.**
+- Protocol v2, 5 seed, 50 round. T khóa theo E12d: S1 0,001, S2/S3 0,0003, F/I 0,03. β = 0,7.
+- Code ở commit `9cd6b21` (`core/gating.py`, `experiments/e14.py`), phân tích bằng `experiments/analyze_e14.py`. Luật quyết định được đăng ký trước trong `preregistration_e14.json`, trước khi chạy full.
+- 475/475 job: a 50, b 150, c 75, d 200.
+- Kiểm tra đều đạt:
+  - không có xác suất sai và split không giao nhau;
+  - `always` trùng `e13_raw` từng phần tử (1865 hàng, sai khác tối đa 0);
+  - `never` trùng Local;
+  - kiểm tra Brier thủ công và contrast thủ công khớp.
+- Cohort là trạng thái own: CREMA có 91 client (91 diễn viên = 91 cụm); MELD có 50 client nhưng chỉ 6 cụm nhân vật.
+- Kết quả chính được tính sau khi trộn Local bằng sample_shrink α_s (E11/E13). Bản chưa trộn là family phụ.
+
+**Sign-flip chính xác.** `core/stats.py` thêm nhánh exact cho G ≤ 12 (p = b/2^G, đếm cả tie, không cộng 1). Tính lại E12d–E13 vào `results_exact/` (gồm `p_mc_vs_exact.csv`): số contrast có ý nghĩa sau Holm không đổi (80 → 80). Với 6 cụm, p nhỏ nhất ở MELD là 0,03125, nên sau Holm không contrast MELD nào có ý nghĩa ở E14. Các so sánh MELD dưới đây chỉ dựa vào độ lớn hiệu ứng và CI.
+
+#### E14a: utility trên train lệch chung hay lệch riêng (`results_e14/a`)
+
+Ở mỗi round kiểm toán (1, 5, 10, 25, 50), tính U của từng donor bằng các ước lượng khác nhau:
+- `train`: in-sample;
+- `cf2`, `cf5`: cross-fit 2 hoặc 5 phần;
+- `previous`: mô hình vòng trước;
+- `fresh`: 20% mẫu fitting không bao giờ được huấn luyện, chỉ có trên quỹ đạo `audit80`.
+
+Mỗi chênh lệch giữa hai ước lượng được tách thành sai lệch chung b cộng phần dư. `share_common` là tỉ lệ bình phương do b giải thích.
+
+| | MELD (F, I) | CREMA (S1–S3) |
+|---|---|---|
+| b(cf2 − train) | ≈ +0,15 | −0,08 đến +0,05, đổi dấu |
+| share_common | ≈ 0,99 | 0,68–0,79 |
+| Spearman(train, cf2) | 0,89–0,91 | 0,51–0,73 |
+| b(fresh − cf2) | 0,002–0,024 | +0,05 đến +0,16 |
+| Tỉ lệ khối có U > 0: train / cf2 / fresh | 3–4% / 87–92% / 89–92% | train giảm dần theo round; cf5 ≈ 99% trên `always` |
+
+- **MELD:** utility train lệch gần như thuần một hằng số âm. Hằng số này triệt tiêu trong softmax, đúng như giả thuyết từ E12f. Vì vậy thứ hạng donor giữ nguyên, nhưng ngưỡng U > 0 trên train sẽ đóng gần hết. cf2 gần như không lệch so với fresh.
+- **CREMA:** phần dư lớn, và dấu của b phụ thuộc quỹ đạo. Ví dụ ở S1, cf5 − train là +0,16 trên `always` nhưng −0,12 trên `audit80`.
+- **Vấn đề phương pháp, nhiễu do số bước SGD.** Với batch 32:
+  - fit chính thức trên n = 46 chạy 2 batch mỗi epoch;
+  - fit phụ cf2 chỉ chạy 1 batch;
+  - fit phụ cf5 chạy 2 batch nhưng batch sau chỉ có 5 mẫu;
+  - trên `audit80` (n = 37), fit phụ cf5 chỉ còn 1 batch.
+
+  Như vậy fit phụ khác fit chính cả về số bước tối ưu, không chỉ về dữ liệu. Ở S3 (n = 22), mọi biến thể đều 1 batch và b nhất quán giữa hai quỹ đạo. Điều này ủng hộ giải thích trên. Kết quả cross-fit ở CREMA S1/S2 vì thế lẫn hai hiệu ứng.
+- Tập fresh ở CREMA chỉ có 4–9 mẫu mỗi client, nên "sự thật" từ fresh rất nhiễu. Spearman với fresh cũng thấp ở MELD (≈ 0,45) vì cùng lý do.
+- Ở ngữ cảnh chỉ có một khối kênh, share_common = 1 và phần dư bằng 0 theo cấu trúc: hai ước lượng chỉ khác nhau qua loss của mô hình own. Bảng `bias_decomposition.csv` tách ngữ cảnh single và multi.
+
+#### E14b–d: kết quả cuối (Brier test, own, sau trộn Local; `results_e14/{b,c,d}`)
+
+| Phương pháp | Nguồn U cho gate | CREMA S1 | S2 | S3 | MELD F | MELD I |
+|---|---|---:|---:|---:|---:|---:|
+| local (= `never`) | — | 0,312 | 0,406 | 0,288 | 0,755 | 0,781 |
+| fedmsplit | — | **0,278** | **0,377** | 0,280 | 0,721 | 0,768 |
+| **always** (= Raw E13) | — | 0,333 | 0,399 | 0,280 | **0,564** | **0,658** |
+| self | không dùng donor | 0,321 | 0,400 | 0,283 | 0,671 | 0,748 |
+| hard_train | max U_train > 0 | 0,316 | 0,403 | 0,281 | 0,745 | 0,777 |
+| hard_cf2 | max U_cf2 > 0 | 0,331 | 0,403 | 0,282 | 0,650 | 0,707 |
+| hard_cf5 | max U_cf5 > 0 | 0,335 | 0,399 | 0,281 | 0,652 | 0,708 |
+| hard_previous | U của vòng trước | 0,332 | 0,408 | 0,281 | 0,631 | 0,696 |
+| agg_block | U của hành động thật, outer 2-fold | 0,330 | 0,400 | 0,281 | 0,660 | 0,700 |
+| agg_joint | như trên, thay chung | 0,321 | 0,400 | 0,283 | 0,614 | 0,689 |
+| best_oof | donor tốt nhất out-of-fold | 0,320 | 0,402 | **0,279** | 0,692 | 0,729 |
+| corr_k1 / k3 / k5 | train − b̂ từ 1/3/5 donor mốc | 0,328–0,330 | 0,401–0,404 | 0,280–0,281 | 0,658–0,664 | 0,709 |
+| agg_lcb_κ, κ = 0,5 → 2,58 | U − κ·SE > 0 | 0,325 → 0,310 | 0,400–0,402 | 0,282–0,287 | 0,676 → 0,717 | 0,710 → 0,747 |
+| agg_lcb_sel | κ chọn cross-client | 0,330 | 0,400 | 0,281 | 0,660 | 0,700 |
+
+**Harm** (tỉ lệ client bị hại so với Local, sau trộn). Ở CREMA, gate càng chặt thì Harm càng giảm. Ở S1:
+- always 0,037;
+- hard_train 0,011;
+- agg_lcb_2.58 0,006;
+- fedmsplit 0,003.
+
+Ở MELD, Harm của mọi phương pháp ≤ 0,0015, nên không có gì để gate cải thiện.
+
+**Contrast chính** (Δ Brier, sau trộn; MELD có 50 client, 6 cụm, p exact):
+
+| Family | Contrast | CREMA S1 | S2 | S3 | MELD F | MELD I |
+|---|---|---|---|---|---|---|
+| B | hard_cf2 − hard_train | +0,015 [0,007; 0,023], p_holm 0,002 | −0,001 | +0,001 | −0,095 [−0,103; −0,087], p 0,031, p_holm 0,28 | −0,071, p_holm 0,28 |
+| B | hard_cf2 − always | −0,002 | +0,003 | +0,001 | +0,086 [0,073; 0,100], p_holm 0,28 | +0,049, p_holm 0,28 |
+| B_sec | never − always | −0,022, p_holm 0,065 | +0,007 | +0,008 | +0,191 | +0,122 |
+| C | agg_block − always | −0,004 | 0,000 | +0,001 | +0,095, p_holm 0,16 | +0,042, p_holm 0,16 |
+| C_mech | agg_block − best_oof | +0,010, p_holm 0,031 | −0,003 | +0,002 | −0,032 | −0,029 |
+| C_sec | agg_joint − agg_block | −0,009, p_holm 0,039 | 0,000 | +0,002 | −0,046 | −0,011 |
+| D | corr_k5 − hard_train | +0,014, p_holm 0,012 | 0,000 | +0,001 | −0,087 | −0,068 |
+| D | corr_k1 − hard_cf2 | −0,003 | −0,001 | −0,002 | +0,014 | +0,002 |
+
+Bảng đủ, với n, CI, p và p_method, nằm trong `results_e14/{b,c,d}/contrasts.csv`. Các family `_U` là bản chưa trộn, và các contrast thiếu kênh (B_miss, C_miss) cùng nằm ở đó.
+
+**Chọn κ (E14d).** κ được chọn cross-client 2-fold trên Brier validation đã trộn của fold còn lại, theo đăng ký trước. Cả 10 lượt chọn κ = 0, tức agg_lcb_sel ≡ agg_block, vì Brier validation tăng đơn điệu theo κ. Trên test ở CREMA thì ngược lại: κ = 2,58 tốt nhất ở S1 (0,310 so với 0,330). Đây là thêm một lần validation và test chỉ hai hướng ngược nhau (xem vấn đề 6, validation dùng hai lần). Mình **không** đổi κ theo test. Ở MELD F, fold 0 chỉ có 9 client vì phép chia crc32 theo speaker lệch.
+
+**Hiệu chỉnh bằng donor mốc (E14d).** Trừ b̂ ước lượng từ 1, 3 hoặc 5 donor mốc làm RMSE ngoài mốc giảm từ 0,16 còn 0,026–0,032 trên quỹ đạo `always`. Quyết định mở/đóng của gate khớp cf2 ở 91–93% trường hợp, trong khi train chỉ khớp 38%. Cũng vì vậy, Brier cuối của corr_k ≈ hard_cf2: hiệu chỉnh tái tạo được cf2 với 1/2 chi phí forward, nhưng gate cf2 bản thân nó không tốt hơn `always`.
+
+#### E14e: độ tin cậy và chi phí (`results_e14/e`)
+
+**Độ tin cậy** của quyết định gate, đối chiếu với dấu của U trên fresh. Các con số này tính trên hàng audit của quỹ đạo `audit80`, không phải trên quỹ đạo đã gate.
+
+| | CREMA S1/S2 | MELD |
+|---|---|---|
+| Fresh U > 0 | 82% số ngữ cảnh | 62–64% |
+| hard_train | chấp nhận sai 14%, bỏ lỡ 60–69% | chấp nhận sai 16–20%, bỏ lỡ 61–63% (đóng gần hết) |
+| hard_cf2 | chấp nhận sai 18%, bỏ lỡ 78–82% | chấp nhận sai 36%, bỏ lỡ 48–56% |
+
+Ở CREMA S3, fresh chỉ có trung vị 4 mẫu, nên các tỉ lệ ở đó gần như ngẫu nhiên.
+
+Không ước lượng nào phân biệt tốt được hành động có lợi và có hại ở mức từng ngữ cảnh.
+
+**Chi phí** (cùng máy, 8 worker; `cost.csv`):
+- hard_train, self, corr_k có chi phí forward gần bằng `always` (+0–7%).
+- cf2, previous, agg_*, best_oof tốn gấp khoảng 2 lần forward và khoảng 2 lần CPU.
+- cf5 tốn gấp 5 lần số fit phụ.
+
+Số byte tải xuống như nhau ở mọi phương pháp, trừ `never`, vì gate quyết định sau khi đã tải pool.
+
+**Gate đóng dần trên chính quỹ đạo của nó.** Trên quỹ đạo `always`, cf2 mở 87–92% khối ở MELD. Trên quỹ đạo hard_cf2, tỉ lệ mở giảm theo round:
+
+| Round | 1 | 2–10 | 11–25 | 26–50 |
+|---|---:|---:|---:|---:|
+| MELD F | 0,87 | 0,66 | 0,45 | 0,29 |
+| CREMA S1 | 1,00 | 0,85 | 0,50 | 0,31 |
+
+Mỗi lần từ chối giữ mô hình gần Local, và lần chấm sau lại thực hiện trên trạng thái đã lệch đó. Ở MELD, nơi Local yếu hơn Raw 0,19, việc này cộng dồn thành khoảng cách lớn. Đây là quan sát mô tả; E14 không tách được cơ chế.
+
+#### Quyết định (luật đã đăng ký trước, `results_e14/e/decision_rule.csv`)
+
+Luật: sau khi trộn, ở trạng thái own, một gate được giữ nếu thỏa cả ba điều kiện:
+1. ở CREMA, Harm thấp hơn `always` ít nhất 0,002 ở ít nhất 2/3 kịch bản;
+2. ở CREMA, Brier không cao hơn `always` quá 0,002 ở kịch bản nào;
+3. ở MELD F và I, Brier không cao hơn `always` quá 0,005.
+
+**Không gate nào đạt.** Điều kiện 3 loại toàn bộ: kém hơn tối thiểu +0,050 (agg_joint), tối đa +0,191 (never). Ở CREMA, 10/18 phương án đạt điều kiện Harm, nhưng chỉ agg_block, agg_lcb_sel và hard_cf5 đạt điều kiện Brier, và cả ba lại không đạt điều kiện Harm. **Phương pháp giữ nguyên là Raw + sample_shrink**; E15–E19 dùng `always`.
+
+**Kết luận E14**, tách theo ba thành phần:
+1. **Chọn donor.** Lệch của utility train là lệch chung ở MELD, nên softmax trên train vẫn đúng thứ hạng. Ở CREMA, phần dư lớn và cross-fit lại bị nhiễu do số bước SGD. Không có bằng chứng nào cần đổi cách chấm trọng số donor của E12.
+2. **Gate.**
+   - Gate nhị phân, dù dùng U train, cross-fit, vòng trước, aggregate thật, LCB hay hiệu chỉnh bằng donor mốc, đều không tốt hơn nhận luôn.
+   - Ở MELD, mọi gate kém hơn 0,04–0,19 Brier.
+   - Ở CREMA, gate giảm Harm nhưng Brier chỉ ngang `always` (|Δ| ≤ 0,004, không có ý nghĩa sau Holm).
+   - Kết quả âm này nhất quán với E12f: chấm U chính xác hơn không chuyển thành hành động tốt hơn.
+3. **Trộn.** Bước trộn Local đã làm phần việc mà gate định làm. Trước khi trộn, gate cải thiện CREMA rõ rệt (always 0,384 so với agg_block 0,374 ở S1; 0,483 so với 0,435 ở S2). Sau khi trộn, khoảng cách gần như biến mất, vì α_s đã kéo client bị hại về Local.
+
+**Giới hạn riêng của E14:**
+- Cùng một validation dùng cho checkpoint, α và chọn κ.
+- Fresh ở CREMA quá nhỏ.
+- Quỹ đạo `audit80` bỏ 20% mẫu fitting, nên nó không phải quỹ đạo thật của phương pháp.
+- Tất cả là dữ liệu phát triển: mọi khẳng định cần xác nhận trên cohort khác.
+
 ## 13. Giới hạn
 
 - Head tuyến tính trên encoder đóng băng. Chưa fine-tune; chưa phát hiện mặt. Siêu tham số lấy từ pilot.
 - Biết trạng thái là giả định thuận lợi. Nhiễu là nhiễu mô phỏng ở đặc trưng.
 - Tái lập FedMSplit/Yin trên head tuyến tính, không phải ResNet-18 end-to-end như paper. Không có bandit, lập lịch không dây, latency.
-- E04–E12c không hiệu chỉnh nhiều so sánh. Partial/full, các seed và các fold dùng chung người. Từ E12d trở đi dùng bootstrap và sign-flip gom cụm (MELD theo nhân vật), p = (b+1)/(B+1), Holm trong từng family.
-- MELD chỉ có 6 cụm nhân vật, nên p nhỏ nhất đạt được là 0,028. Sau Holm, mọi contrast MELD từ E12d trở đi đều không thể có ý nghĩa; chỉ dựa vào độ lớn hiệu ứng và CI.
+- E04–E12c không hiệu chỉnh nhiều so sánh. Partial/full, các seed và các fold dùng chung người. Từ E12d trở đi dùng bootstrap và sign-flip gom cụm (MELD theo nhân vật), Holm trong từng family. E12d–E13 dùng p Monte Carlo (b+1)/(B+1); từ E14, khi số cụm G ≤ 12 dùng sign-flip chính xác p = b/2^G (liệt kê mọi vector dấu, đếm cả tie), G lớn hơn vẫn Monte Carlo.
+- MELD chỉ có 6 cụm nhân vật, nên p nhỏ nhất đạt được là 2/2⁶ = 0,03125 với sign-flip chính xác (các bảng E12d–E13 đã công bố dùng Monte Carlo nên có p tối thiểu ≈ 0,028; bản tính lại chính xác nằm ở `results_exact/`, không đổi kết luận nào, mục 12h). Sau Holm, mọi contrast MELD từ E12d trở đi đều không thể có ý nghĩa; chỉ dựa vào độ lớn hiệu ứng và CI.
 - Chuẩn hoá đặc trưng ở v1 dùng cả mẫu validation và kênh không quan sát được. Protocol v2 (E13) đã sửa; mức thay đổi Brier không quá 0,004.
 - Validation vừa dùng cho early stopping vừa dùng để chọn giữa các phương án. E12f cho thấy cách này thiên vị phương án nhiễu nhất (holdout được chọn nhưng kém nhất trên test). Cần một tập inner-validation hoặc client dev riêng.
 - E07 là định nghĩa của chúng tôi, không phải tái lập.
 - E11/E12: validation mỗi client rất nhỏ (CREMA-D khoảng 12 clip, MELD 6–60 câu). Cùng một validation được dùng cho early stopping, chọn α và chọn T, nên các số liệu có thể hơi lạc quan cho các biến thể có nhiều siêu tham số. Trên CREMA-D, T tốt nhất của E12 nằm ở biên lưới; E12b cho thấy T = 0 (một donor) cho kết quả tương đương.
+- E14: fit phụ của cross-fit ở CREMA S1/S2 chạy ít bước SGD hơn fit chính (batch 32 trên n ≈ 23–46), nên chênh lệch cf − train lẫn hiệu ứng tối ưu với hiệu ứng dữ liệu. Tập fresh ở CREMA chỉ 4–9 mẫu mỗi client. Chọn κ trên validation đi ngược với test ở CREMA (validation chọn κ = 0).
 
 ## 14. Chạy lại
 
@@ -610,6 +761,7 @@ Trong WSL Ubuntu, venv `~/kltn-venv` (PyTorch 2.6.0+cu124), thư mục `MER_Full
 | E12 | `bash pipeline_e12_resume.sh`, `bash pipeline_e12_t001.sh`, `python analyze_e12.py` (cần `results_e11/`) | `results_e12/` |
 | E12b | `bash pipeline_e12b.sh`, rồi `python analyze_e12.py` (phân tích chung với E12) | `results_e12/` |
 | E12d–E13 | `bash pipeline_e12d_e13.sh` (test → E12d → E12e → E12f → E13; resume theo config hash; `NPROC` mặc định 8) | `results_e12d/full`, `results_e12e/full`, `results_e12f/full`, `results_e13/base`, `results_e13/mix` |
-| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
+| E14a–e | `bash pipeline_e14.sh` (test → a → b → c → d → `analyze_e14 --stage all`; resume theo config hash). Tính lại p exact cho E12d–E13: `python -m experiments.recheck_exact` | `results_e14/{a,b,c,d,e}`, `results_e14/checks.json`, `results_exact/` |
+| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13`, `test_e14` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
 
 `pipeline_e12_resume.sh` chạy mỗi (kịch bản, biến thể, T) thành một tiến trình và bỏ qua các tệp đã có. Muốn chạy lại hết thì xóa `results_e12/*.pkl` và thêm `S3`/`I` vào vòng lặp của script.

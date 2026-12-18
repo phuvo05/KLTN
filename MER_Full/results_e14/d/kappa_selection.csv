@@ -1,0 +1,11 @@
+dataset,scenario,target_fold,chosen,kappa,n_select_clients,val_mix_by_config
+crema,S1,0,agg_block,0.0,45,"{""agg_block"": 0.334078, ""agg_lcb_k0.5"": 0.348141, ""agg_lcb_k1"": 0.360304, ""agg_lcb_k1.64"": 0.373002, ""agg_lcb_k1.96"": 0.380485, ""agg_lcb_k2.58"": 0.39336}"
+crema,S1,1,agg_block,0.0,46,"{""agg_block"": 0.35413, ""agg_lcb_k0.5"": 0.36908, ""agg_lcb_k1"": 0.38843, ""agg_lcb_k1.64"": 0.410271, ""agg_lcb_k1.96"": 0.412286, ""agg_lcb_k2.58"": 0.425106}"
+crema,S2,0,agg_block,0.0,45,"{""agg_block"": 0.420721, ""agg_lcb_k0.5"": 0.43265, ""agg_lcb_k1"": 0.437812, ""agg_lcb_k1.64"": 0.455642, ""agg_lcb_k1.96"": 0.457513, ""agg_lcb_k2.58"": 0.46413}"
+crema,S2,1,agg_block,0.0,46,"{""agg_block"": 0.434832, ""agg_lcb_k0.5"": 0.447797, ""agg_lcb_k1"": 0.454604, ""agg_lcb_k1.64"": 0.471093, ""agg_lcb_k1.96"": 0.475602, ""agg_lcb_k2.58"": 0.487856}"
+crema,S3,0,agg_block,0.0,45,"{""agg_block"": 0.276589, ""agg_lcb_k0.5"": 0.283381, ""agg_lcb_k1"": 0.281884, ""agg_lcb_k1.64"": 0.289252, ""agg_lcb_k1.96"": 0.293812, ""agg_lcb_k2.58"": 0.298098}"
+crema,S3,1,agg_block,0.0,46,"{""agg_block"": 0.292616, ""agg_lcb_k0.5"": 0.296046, ""agg_lcb_k1"": 0.29927, ""agg_lcb_k1.64"": 0.309502, ""agg_lcb_k1.96"": 0.308565, ""agg_lcb_k2.58"": 0.313897}"
+meld,F,0,agg_block,0.0,9,"{""agg_block"": 0.522461, ""agg_lcb_k0.5"": 0.531752, ""agg_lcb_k1"": 0.544623, ""agg_lcb_k1.64"": 0.555998, ""agg_lcb_k1.96"": 0.565035, ""agg_lcb_k2.58"": 0.571802}"
+meld,F,1,agg_block,0.0,41,"{""agg_block"": 0.549529, ""agg_lcb_k0.5"": 0.554583, ""agg_lcb_k1"": 0.5646, ""agg_lcb_k1.64"": 0.57787, ""agg_lcb_k1.96"": 0.586662, ""agg_lcb_k2.58"": 0.602103}"
+meld,I,0,agg_block,0.0,9,"{""agg_block"": 0.603406, ""agg_lcb_k0.5"": 0.617465, ""agg_lcb_k1"": 0.622028, ""agg_lcb_k1.64"": 0.632439, ""agg_lcb_k1.96"": 0.634589, ""agg_lcb_k2.58"": 0.64269}"
+meld,I,1,agg_block,0.0,41,"{""agg_block"": 0.608542, ""agg_lcb_k0.5"": 0.616531, ""agg_lcb_k1"": 0.624399, ""agg_lcb_k1.64"": 0.633351, ""agg_lcb_k1.96"": 0.637676, ""agg_lcb_k2.58"": 0.648282}"

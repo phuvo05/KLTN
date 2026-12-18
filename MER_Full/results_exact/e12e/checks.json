@@ -1,0 +1,30 @@
+{
+ "jobs_expected": 320,
+ "jobs_found": 320,
+ "missing": [],
+ "status": "complete",
+ "invalid_probability_arrays": 0,
+ "aliases": {
+  "crema_S1_include.full.top5_equal.on": "include.block.top5_equal.on",
+  "crema_S1_include.full.top5_equal.off": "include.block.top5_equal.off",
+  "crema_S1_include.full.softmax.on": "include.block.softmax.on",
+  "crema_S1_include.full.softmax.off": "include.block.softmax.off",
+  "crema_S1_exclude.full.top5_equal.on": "exclude.block.top5_equal.on",
+  "crema_S1_exclude.full.top5_equal.off": "exclude.block.top5_equal.off",
+  "crema_S1_exclude.full.softmax.on": "exclude.block.softmax.on",
+  "crema_S1_exclude.full.softmax.off": "exclude.block.softmax.off",
+  "meld_F_include.full.top5_equal.on": "include.block.top5_equal.on",
+  "meld_F_include.full.top5_equal.off": "include.block.top5_equal.off",
+  "meld_F_include.full.softmax.on": "include.block.softmax.on",
+  "meld_F_include.full.softmax.off": "include.block.softmax.off",
+  "meld_F_exclude.full.top5_equal.on": "exclude.block.top5_equal.on",
+  "meld_F_exclude.full.top5_equal.off": "exclude.block.top5_equal.off",
+  "meld_F_exclude.full.softmax.on": "exclude.block.softmax.on",
+  "meld_F_exclude.full.softmax.off": "exclude.block.softmax.off"
+ },
+ "fallback_rate_max": 0.0,
+ "recheck_first_effect": {
+  "table": -0.0037598102881616566,
+  "manual": -0.0037598102881616566
+ }
+}
