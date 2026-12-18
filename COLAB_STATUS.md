@@ -96,6 +96,15 @@ curl (10,878,146,150 bytes, size-checked; 3 min 25 s on the Colab runtime, about
 ends). Observed during the run: CREMA-D 2861/7442 clips after 4 min, 0 failed (occasional HTTP 500 from GitHub, retried).
 The run was not watched to the end; if `crema_raw.tar` is missing on Drive, cell 1 downloads again (resumable).
 
+## 2026-12-18 · stage 4: full run started (T4, notebook `G02_extract_full.ipynb`)
+
+Notebook copy with `MODE='full'`, `max_minutes=480`, `max_output_gb=4`, code from `KLTN_code.zip` = commit `20aefcf`
+(the run records `git_sha` as `zip:unknown`; the shard keys carry the code hash). Staging reused the Drive copies
+(CREMA-D 7442 clips OK, MELD extracted); index PASS for both datasets (CREMA 7440 eligible, MELD 13669, clean cache
+SHA-256 unchanged); tests 0 failed; CUDA Tesla T4. CREMA-D full: 59 shards × 16 conditions, audio ~0.28 min per shard.
+Local `MELD.Raw.tar.gz` SHA-256 `a56b4407d574195cbce470d86f9c9d72fcfea59b0e34502ecd4babee4a5c613e` (Drive copies only
+size-checked). Results, verification and hand-off: not yet available.
+
 ## What the user must do next
 
 Default Drive folder is now `MyDrive/KLTN_colab/G02/` (notebook `DRIVE`, config `drive_root`).
