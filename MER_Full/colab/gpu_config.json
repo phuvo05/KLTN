@@ -1,0 +1,49 @@
+{
+  "run_id": "g02_s42_v2",
+  "seed": 42,
+  "ffmpeg_version": "7.0.2",
+  "imageio_ffmpeg": "0.6.0",
+  "paths": {
+    "drive_root": "/content/drive/MyDrive/KLTN_GPU",
+    "clean_root": "/content/drive/MyDrive/KLTN_colab",
+    "work": "/content/kltn_work",
+    "runs": "{drive_root}/runs",
+    "manifests": "{drive_root}/manifests",
+    "handoff": "{drive_root}/handoff",
+    "raw_drive": "{drive_root}/raw",
+    "crema_raw": "{work}/crema_raw",
+    "crema_manifest": "{drive_root}/raw/crema_full_manifest.txt",
+    "meld_root": "{work}/MELD.Raw",
+    "crema_clean": "{clean_root}/crema_full_emb.npz",
+    "meld_clean": "{clean_root}/meld_emb.npz"
+  },
+  "device": "auto",
+  "precision": "fp32",
+  "cpu_threads": null,
+  "shard_size": 128,
+  "text_batch": 64,
+  "frame_batch": 64,
+  "decode_workers": 4,
+  "pilot_n": 32,
+  "cohort": "all",
+  "full_clean_control": true,
+  "max_minutes": null,
+  "max_output_gb": null,
+  "models": {
+    "a": {"id": "facebook/wav2vec2-base", "revision": null},
+    "t": {"id": "roberta-base", "revision": null},
+    "v": {"id": "torchvision/resnet18/IMAGENET1K_V1"}
+  },
+  "conditions": [
+    {"modality": "a", "kind": "awgn", "severities": [20, 10, 5, 0, -5], "datasets": ["crema", "meld"]},
+    {"modality": "v", "kind": "blur", "severities": [1, 2, 4], "datasets": ["crema", "meld"]},
+    {"modality": "v", "kind": "occlude", "severities": [0.10, 0.25, 0.40], "datasets": ["crema", "meld"]},
+    {"modality": "v", "kind": "bright", "severities": [0.75, 0.50, 0.25], "datasets": ["crema", "meld"]},
+    {"modality": "t", "kind": "drop", "severities": [0.10, 0.20, 0.30, 0.50], "datasets": ["meld"]}
+  ],
+  "pilot_conditions": [["*", "none", 0], ["a", "awgn", 10], ["v", "blur", 2], ["t", "drop", 0.2]],
+  "priority_conditions": {
+    "crema": [["a", "awgn", 10], ["v", "blur", 2]],
+    "meld": [["a", "awgn", 10], ["v", "blur", 2], ["t", "drop", 0.2]]
+  }
+}

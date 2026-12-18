@@ -1,0 +1,98 @@
+# COLAB_STATUS · G00 / G02 (E18b input corruption)
+
+Status values: TODO, READY_TO_RUN, PILOT_PASS, PARTIAL, BLOCKED, VERIFIED. Plan: `COLAB_GPU_PLAN.md`. Code: `MER_Full/colab/`.
+Extraction succeeding says nothing about robustness: no E18b result exists yet (FL runs stay on the local CPU).
+
+| Job | Status | Note |
+|---|---|---|
+| G00 | VERIFIED (local) | Index of both datasets matches the clean caches row by row; config, notebook, scripts, tests in `MER_Full/colab/` |
+| G02 pilot | PILOT_PASS (Colab T4, run `g02_s42_v2_pilot`) | 32 + 32 IDs, clean + audio 10 dB + blur σ 2 + 20 % token drop; verify VERIFIED for CREMA-D and MELD |
+| G02 priority | READY_TO_RUN | Needs full raw media on Drive (below) and budgets (`max_minutes`, `max_output_gb`) or `CONFIRM=True` |
+| G02 full | READY_TO_RUN | Same; start after priority is verified |
+| G01, G03–G06 | TODO / BACKLOG | Not started |
+
+## 2026-12-18 · stage 1: G00 inventory and index (local, WSL CPU)
+
+* Repo HEAD `cb6830ff25d921aa9d471bcadda93484d888c85d` (G02 code committed on top of it, local only, not pushed).
+* Raw media present locally: CREMA-D 7442 `.flv` (`data/crema_raw`, SHA-256 manifest `data/crema_full_manifest.txt`),
+  MELD `data/meld/MELD.Raw` (train/dev/test mp4 + CSVs). No modality is BLOCKED.
+* `build_index.py` (written to `data/kltn_gpu_local/manifests/`, gitignored):
+  * CREMA-D: 7440 eligible = 7440 clean rows, `name/sid/y` identical, 2 excluded (`prepare_full.EXCLUDE`), 91 clients,
+    test (MTI/TAI/TIE/TSI at XX) 2175, train 5265. Sizes match the manifest. Clean cache SHA-256 `b767d09d…a0f221da`.
+  * MELD: 13708 CSV rows, 13669 eligible = clean rows, `y, split, speaker, dialogue, season` identical row by row,
+    39 excluded (1 without video file, 38 decode failures listed in the cache's `failed`), no duplicate
+    `split/Dialogue_ID/Utterance_ID`; train 9957, dev 1105, test 2607. Clean cache SHA-256 `d9883d37…9e6cc4`.
+* Tests `python -m tests.test_g02`: 0 failed, locally (before the ffmpeg pin) and on Colab (final code) (corruption maths and nesting, RNG, grid, ffmpeg pin, pilot IDs,
+  extraction with an interrupted run + resume, hash-mismatch recovery, key protection, verify, local adapter).
+  The local CPU pilot was stopped on request (machine busy with E15); the pilot ran on Colab instead.
+
+## 2026-12-18 · stage 2: pilot on Colab (Colab Pro, authuser=1, Tesla T4 15 GB, 2 vCPU, 12 GB RAM)
+
+Inputs: a private pilot pack (code, index, the 64 pilot clips, clean caches reduced to the pilot rows) uploaded to the
+runtime; outputs and checkpoints on Drive `MyDrive/KLTN_colab/G02/` (runs/, handoff/, logs/). Colab environment:
+Python 3.13, torch 2.14.1+cu130, transformers 5.24.1 (local cache built with torch 2.6.0, transformers 4.57.1).
+
+**Pilot v1 (`g02_s42_v1_pilot`) — FAIL, kept as record.** CREMA-D VERIFIED, but MELD audio clean parity failed: min cosine
+0.99490, mean 0.99943 (threshold 0.999). Diagnosis on the same 32 clips: GPU vs CPU on Colab identical (cosine 1.0), so
+not device numerics; Colab's default imageio-ffmpeg ships ffmpeg 9.0.2, the clean caches were decoded with ffmpeg 7.0.2;
+with `imageio-ffmpeg==0.6.0` (ffmpeg 7.0.2) on the T4 the MELD audio matches the cache (min cosine 0.9999999, max abs
+error 1.5e-6). Fix: ffmpeg version pinned in `gpu_config.json` (`ffmpeg_version` 7.0.2), checked by `extract.py` before
+any work, recorded in every condition key; the notebook installs `imageio-ffmpeg==0.6.0`.
+
+**Pilot v2 (`g02_s42_v2_pilot`) — PILOT_PASS.** `verify.py`: CREMA-D VERIFIED, MELD VERIFIED, 0 problems; 32/32 valid,
+no NaN/Inf, no duplicates, hashes and `clean_row` match.
+
+| Dataset | Condition | cos to clean cache min / mean | max abs err | Check |
+|---|---|---|---|---|
+| CREMA-D | a/none/clean | 1.0 / 1.0 | 0.00098 (float16 rounding) | parity PASS |
+| CREMA-D | v/none/clean | 1.0 / 1.0 | 1e-6 | parity PASS |
+| CREMA-D | a/awgn/snr10 | 0.445 / 0.670 | — | SNR error 0.0 dB, silent 0 |
+| CREMA-D | v/blur/sigma2 | 0.889 / 0.922 | — | |
+| MELD | a/none/clean | 1.0 / 1.0 | 1e-6 | parity PASS |
+| MELD | v/none/clean | 1.0 / 1.0 | 2e-6 | parity PASS |
+| MELD | t/none/clean | 1.0 / 1.0 | 5e-6 | parity PASS |
+| MELD | a/awgn/snr10 | 0.643 / 0.833 | — | SNR error 0.0 dB, silent 0 |
+| MELD | v/blur/sigma2 | 0.782 / 0.891 | — | |
+| MELD | t/drop/p0.2 | 0.966 / 0.988 | — | mean drop rate per sentence 0.227 (rounding on short sentences) |
+
+The cosines of noisy conditions are descriptive only; no severity is chosen from them.
+
+**Resume on Drive (real kill).** `g02_resume_test2_pilot` (MELD, shard size 8): `timeout -s KILL 25` stopped the run
+after the audio shards; the rerun skipped both audio conditions (32/32 hash-checked), computed video and text, and
+verify returned VERIFIED. A first attempt on CREMA-D (`g02_resume_test_pilot`) finished before the 35 s kill; its rerun
+recomputed nothing (all 4 conditions skipped).
+
+Peak GPU memory 0.44–0.53 GB. Notes: transformers 5 reports unused wav2vec2 pre-training weights (quantizer,
+project_q) and a newly initialised RoBERTa pooler; neither is used (time-mean of hidden states, masked mean of the last
+layer), and clean parity is exact.
+
+## Runtime and storage estimate (measured on the T4 pilot, `colab/estimate.py`)
+
+Per sample: CREMA-D audio decode 0.019 s + 0.028 s per condition; video decode 0.069 s + 0.019 s; MELD audio decode
+0.39 s + 0.034 s; video decode 0.36 s + 0.022 s; text 0.005 s. Bytes per sample: CREMA-D audio 20.1 kB (13 layers
+float16), video 2.2 kB; MELD audio 3.2 kB, text 3.2 kB, video 2.2 kB.
+
+| Dataset | Mode / cohort | Samples | Conditions | GPU wall-clock (h) | Output (GB) |
+|---|---|---|---|---|---|
+| CREMA-D | priority / all | 7440 | 2 | 0.28 | 0.15 |
+| CREMA-D | full / all (incl. clean control) | 7440 | 16 | 0.92 | 0.99 |
+| CREMA-D | full / test_only | 2175 | 16 | 0.27 | 0.29 |
+| MELD | priority / all | 13669 | 3 | 3.10 | 0.11 |
+| MELD | full / all (incl. clean control) | 13669 | 21 | 4.58 | 0.72 |
+| MELD | full / test_only | 3712 | 21 | 1.24 | 0.20 |
+
+Full matrix, cohort all, both datasets: about 5.5 h on one T4 and 1.7 GB on Drive, plus staging (CREMA-D download
+~0.6 GB; MELD.Raw.tar.gz ~10 GB copy and extraction, not yet measured) and model loading. MELD is decode-bound on the 2
+vCPU runtime (`prepare_meld.load` decodes audio and video for each modality pass). Caveats: 32 clips per dataset; the MELD
+pilot clips average 3.3 s, the throughput of the full set may differ; times exclude model loading (~10 s per encoder).
+
+## What the user must do next
+
+1. Put the raw media on Drive (`MyDrive/KLTN_GPU/raw/` or set `paths.raw_drive`): `crema_full_manifest.txt` (the notebook
+   then downloads the public CREMA-D clips and checks SHA-256) and `MELD.Raw.tar.gz`; clean caches in `MyDrive/KLTN_colab/`.
+2. Make the G02 code reachable from Colab: push the local commit, or upload `KLTN_code.zip` to `MyDrive/KLTN_GPU/code/`.
+3. Choose budgets, then open `MER_Full/colab/G02_extract.ipynb` on a GPU runtime with
+   `MODE='priority'`, `OVERRIDES=['max_minutes=240', 'max_output_gb=4']`.
+
+Resume / next command (from `MER_Full/` on Colab):
+`python colab/extract.py --config colab/gpu_config.json --dataset crema --mode priority --resume --set max_minutes=240 --set max_output_gb=4`
