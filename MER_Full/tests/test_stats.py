@@ -35,4 +35,15 @@ try:
     paired_test([.1, np.nan]); check('NaN rejected', False)
 except ValueError:
     check('NaN rejected', True)
+# exact sign-flip (G <= 12)
+from core.stats import exact_signflip_p
+cl6 = np.repeat(np.arange(6), 3); same = np.repeat([.01, .02, .015, .03, .01, .02], 3)
+r6 = paired_test(same, clusters=cl6)
+check("exact: 6 clusters of one sign -> p = 2/64 = 0.03125", r6["p_method"] == "exact" and r6["p"] == 2 / 64)
+check("exact: all deltas 0 -> p = 1", paired_test(np.zeros(12), clusters=np.repeat(np.arange(6), 2))["p"] == 1.0)
+mix = np.array([.03, -.01, .02, .02, -.005, .01]); sums = mix
+brute = np.mean([abs(np.dot(sg, sums)) >= abs(sums.sum()) - 1e-15 for sg in __import__("itertools").product([-1, 1], repeat=6)])
+check("exact p equals brute-force enumeration (mixed signs)", np.isclose(exact_signflip_p(sums, 6), brute))
+check("G > 12 stays Monte Carlo", paired_test(d, B=2000)["p_method"] == "monte_carlo")
+check("exact uses the actual G of the contrast", paired_test(same[:9], clusters=cl6[:9])["n_clusters"] == 3 and paired_test(same[:9], clusters=cl6[:9])["p"] == 2 / 8)
 print('FAILED:', FAILED if FAILED else 'none'); sys.exit(1 if FAILED else 0)

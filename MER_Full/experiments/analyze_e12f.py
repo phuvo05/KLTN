@@ -19,9 +19,9 @@ from experiments.e12f_crossfit import ESTIMATORS
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--runs', default='results_e12f/full'); ap.add_argument('--B', type=int, default=10000)
+    ap.add_argument('--runs', default='results_e12f/full'); ap.add_argument('--B', type=int, default=10000); ap.add_argument('--out', default=None, help='output directory (default: --runs)')
     args = ap.parse_args(argv)
-    runs = Path(args.runs)
+    runs = Path(args.runs); dst = Path(args.out) if args.out else runs; dst.mkdir(parents=True, exist_ok=True)
     man, jobs, missing = load_jobs(runs)
     recs = [r for o in jobs for r in o['recs']]
     checks = dict(jobs_expected=len(man['jobs_expected']), jobs_found=len(jobs), missing=missing,
@@ -49,8 +49,8 @@ def main(argv=None):
     agree = au.groupby(['dataset', 'scenario', 'round', 'scored_by']).agg(
         top5_vs_train=('top5_vs_train', 'mean'), top5_vs_crossfit5=('top5_vs_crossfit5', 'mean'),
         U_mean=('U_mean', 'mean'), U_pos=('U_pos', 'mean')).reset_index()
-    rel.to_csv(runs / 'utility_reliability.csv', index=False); fold.to_csv(runs / 'fold_audit.csv', index=False)
-    agree.to_csv(runs / 'agreement.csv', index=False)
+    rel.to_csv(dst / 'utility_reliability.csv', index=False); fold.to_csv(dst / 'fold_audit.csv', index=False)
+    agree.to_csv(dst / 'agreement.csv', index=False)
 
     rows = []
     for (ds, sc, seed, cl), ms in by.items():
@@ -66,7 +66,7 @@ def main(argv=None):
     choice = own.loc[own.groupby(['dataset', 'scenario']).val_own.idxmin()][['dataset', 'scenario', 'estimator']]
     outc['chosen_on_validation'] = outc.set_index(['dataset', 'scenario', 'estimator']).index.isin(
         choice.set_index(['dataset', 'scenario', 'estimator']).index)
-    outc.to_csv(runs / 'outcome.csv', index=False)
+    outc.to_csv(dst / 'outcome.csv', index=False)
     out = []
     for (ds, sc, s), g in cm.groupby(['dataset', 'scenario', 'state']):
         piv = g.pivot(index='client', columns='estimator', values='brier')
@@ -78,8 +78,8 @@ def main(argv=None):
             out.append(dict(dataset=ds, scenario=sc, state=s, candidate=e, reference='train',
                             **paired_test(dl.to_numpy(), cl, B=args.B)))
     con = pd.DataFrame(out); con['p_holm'] = holm(con.p.to_numpy()) if len(con) else []
-    con.to_csv(runs / 'contrasts.csv', index=False)
-    (runs / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
+    con.to_csv(dst / 'contrasts.csv', index=False)
+    (dst / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
     pd.set_option('display.width', 250); pd.set_option('display.max_rows', 300)
     print(json.dumps(checks, indent=1)); print(rel.round(5).to_string(index=False))
     print(agree[agree['round'] == agree['round'].max()].round(3).to_string(index=False))

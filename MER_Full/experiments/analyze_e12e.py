@@ -28,9 +28,9 @@ from experiments.e12e_factorial import CONFIGS, FACTORS
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--runs', default='results_e12e/full'); ap.add_argument('--e11', default='results_e11')
-    ap.add_argument('--B', type=int, default=10000)
+    ap.add_argument('--B', type=int, default=10000); ap.add_argument('--out', default=None, help='output directory (default: --runs)')
     args = ap.parse_args(argv)
-    runs = Path(args.runs)
+    runs = Path(args.runs); dst = Path(args.out) if args.out else runs; dst.mkdir(parents=True, exist_ok=True)
     man, jobs, missing = load_jobs(runs)
     recs = [r for o in jobs for r in o['recs']]
     checks = dict(jobs_expected=len(man['jobs_expected']), jobs_found=len(jobs), missing=missing,
@@ -80,8 +80,8 @@ def main(argv=None):
     cov = cov.groupby(['dataset', 'scenario', 'config', 'final_round', 'state', 'mod'], observed=True).apply(
         lambda x: pd.Series({c: np.average(x[c], weights=x.rows) for c in ('K', 'n_eff', 'fallback', 'w_self')}),
         include_groups=False).reset_index()
-    cov.to_csv(runs / 'coverage.csv', index=False)
-    fac.to_csv(runs / 'factorial.csv', index=False)
+    cov.to_csv(dst / 'coverage.csv', index=False)
+    fac.to_csv(dst / 'factorial.csv', index=False)
     checks['fallback_rate_max'] = float(cov.fallback.max())
 
     # ------------------------------------------------------------------ factor main effects
@@ -114,7 +114,7 @@ def main(argv=None):
     eff['p_holm'] = np.nan
     for f, idx in eff.groupby('family').groups.items():
         eff.loc[idx, 'p_holm'] = holm(eff.loc[idx, 'p'].to_numpy())
-    eff.to_csv(runs / 'factor_effects.csv', index=False)
+    eff.to_csv(dst / 'factor_effects.csv', index=False)
 
     # ------------------------------------------------------------------ interactions with context
     inter = []
@@ -148,7 +148,7 @@ def main(argv=None):
         inter['p_holm'] = np.nan
         for f, idx in inter.groupby('family').groups.items():
             inter.loc[idx, 'p_holm'] = holm(inter.loc[idx, 'p'].to_numpy())
-    inter.to_csv(runs / 'interactions.csv', index=False)
+    inter.to_csv(dst / 'interactions.csv', index=False)
 
     # independent re-check of one main effect
     if len(eff):
@@ -162,7 +162,7 @@ def main(argv=None):
                     p2 = list(p); p2[fi] = FACTORS[f][1]; ds_.append(v[c] - v['.'.join(p2)])
             per.append(np.mean(ds_))
         checks['recheck_first_effect'] = dict(table=float(e0['mean']), manual=float(np.mean(per)))
-    (runs / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
+    (dst / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
     pd.set_option('display.width', 250); pd.set_option('display.max_rows', 400)
     print(json.dumps(checks, indent=1, default=str))
     print(eff.round(4).to_string(index=False)); print(inter.round(4).to_string(index=False))

@@ -1,0 +1,31 @@
+{
+ "experiment": "E14a-E14e (EXPERIMENT_PLAN section 4)",
+ "written_before_full_runs": "2026-12-18; only 2-3 round smoke runs (CREMA S1/S2, MELD I, seed 0) had been run, no validation or test summaries looked at",
+ "protocol": "v2 (core/protocol.get_v2), seeds 0-4, 50 rounds, beta .7, U_MAX 500, block-compatible pool, self excluded, context on",
+ "temperature": {"crema_S1": 0.001, "crema_S2": 0.0003, "crema_S3": 0.0003, "meld_F": 0.03, "meld_I": 0.03, "source": "results_e12d/full/tsel.csv (v1 validation), locked for all of E14"},
+ "action": "A = Raw candidate after the E12 EMA, R = this round's local upload, P <- R + g (A - R); no second EMA",
+ "checkpoint": "per client, minimum own-state validation Brier over rounds (identical rule to E13 so the bridge table is comparable). Gates never read validation or test data.",
+ "alpha": "E11 sample_shrink alpha_s from own-state validation (same as E13). Validation is therefore used for checkpoint and alpha (known double use, E13 issue 6); it is NOT used for any gate decision.",
+ "tuned_hyperparameter": {"agg_lcb kappa": "[0.5, 1, 1.64, 1.96, 2.58] (+0 = agg_block); chosen by cross-client 2-fold selection: clients split by crc32(cluster) % 2 (CREMA actor, MELD speaker); a client's kappa is the minimiser of the client-balanced own-state validation Brier (mixed, sample_shrink) of the OTHER fold; ties -> larger kappa"},
+ "fallbacks": {"empty pool": "keep R, flagged", "aggregate score n < 2 or SE missing": "reject", "corr b_hat undefined": "reject", "fresh audit n < 2": "NA"},
+ "primary_stage": "after mixing with Local (sample_shrink); every contrast is also reported before mixing as a secondary family",
+ "cohort": "own state of every evaluable client (CREMA 91 actors, MELD 50 speaker-season clients; MELD clusters = speakers); missing-modality states reported as separate families",
+ "families_holm": {
+  "B": "hard_cf2 - hard_train, hard_cf2 - always; own; 5 scenarios (10 tests)",
+  "B_sec": "hard_train, hard_cf5, hard_previous, never, self - always; own; 5 scenarios",
+  "B_miss": "hard_cf2 - always, hard_cf2 - hard_train; missing states",
+  "C": "agg_block - always; own; 5 scenarios (5 tests)",
+  "C_mech": "agg_block - best_oof; own; 5 scenarios",
+  "C_miss": "agg_block - always; missing states",
+  "C_sec": "agg_joint - agg_block; own",
+  "D": "corr_k1, corr_k3, corr_k5 - hard_train and - hard_cf2; own; 5 scenarios (30 tests)",
+  "D_lcb": "agg_lcb_sel - agg_block; own; 5 scenarios",
+  "suffix _U": "the same families before mixing"
+ },
+ "delta": "Brier(candidate) - Brier(reference), seed-averaged per client first, negative = better",
+ "tests": "paired cluster bootstrap 95% CI (10000), two-sided sign-flip exact when G <= 12 else Monte Carlo 10000 with p = (b+1)/(B+1); Holm within family",
+ "ntr_harm": "d_i = Brier_method,i - Brier_local,i after averaging seeds per client; NTR = mean(d_i > 1e-12), Harm = mean(max(0, d_i)); Local = E13 v2 Local",
+ "decision_rule_for_E15_E19": "A gate is carried forward only if, after mixing and in the own state, (1) on CREMA its Harm vs Local is at least 0.002 lower than always in at least 2 of 3 scenarios and its Brier is not more than 0.002 above always in any CREMA scenario, and (2) on MELD F and I its Brier is not more than 0.005 above always. Otherwise Raw + sample_shrink stays the method. This sprint is development data; any confirmation needs a cohort not used here.",
+ "stage_a": "descriptive only: bias decomposition, rank agreement, gate disagreement at audit rounds 1, 5, 10, 25, 50 on the always (Raw) trajectory and on the audit80 trajectory (20% fresh fitting samples never trained on)",
+ "stage_e": "reliability of gate decisions against the fresh-sample action utility of audit80 (harmful acceptance = accept with fresh U <= 0, missed benefit = reject with fresh U > 0, denominators reported); cost per method from job counters on the same machine and worker count"
+}

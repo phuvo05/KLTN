@@ -1,21 +1,24 @@
 # Kế hoạch thực nghiệm MER trong Personalized Federated Learning
 
-**File đề xuất** `MER_Full/EXPERIMENT_PLAN.md` trong [phuvo05/KLTN](https://github.com/phuvo05/KLTN). Mốc đối chiếu là [REPORT_ALL.md sau E12c](https://github.com/phuvo05/KLTN/blob/4b9fd199c222179e4c3f040ed93ee2950583001e/MER_Full/REPORT_ALL.md). Tài liệu này mô tả công việc cần làm. Mọi tên module, cờ CLI và schema mới bên dưới là đề xuất triển khai.
+**Bản bàn giao ngày 18/12/2026** · Đích trong repo là `EXPERIMENT_PLAN.md` tại thư mục gốc [phuvo05/KLTN](https://github.com/phuvo05/KLTN). Kế thừa [kế hoạch ở commit 4438531](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/EXPERIMENT_PLAN.md) và [báo cáo E13](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/MER_Full/REPORT_ALL.md). Chạy code từ `MER_Full/`. Nếu HEAD mới hơn, giữ mọi cập nhật mới và hợp nhất các thay đổi thay vì thay thế mù.
+
+**Lệnh giao việc mặc định** — Đọc mục 1, 2, E14a–E14e và mục 8. Bắt đầu E14a trên protocol v2. Triển khai, kiểm thử, chạy trên dữ liệu sẵn có, phân tích và cập nhật báo cáo cho từng stage. Chỉ chạy lại E12d–E13 khi cần đối chứng cụ thể. Kết thúc sprint sau E14e với quyết định có nên giữ gate và lệnh tiếp theo. E15–E26 là roadmap tiếp theo trừ khi được giao rõ.
 
 ## 1. Chỉ dẫn cho coding agent
 
-Bắt đầu bằng E12d. Hoàn thành một thí nghiệm từ code đến kiểm thử, phân tích và báo cáo trước khi chuyển sang thí nghiệm phụ thuộc vào nó. Nếu người dùng giao riêng một E, giới hạn phạm vi theo yêu cầu đó. Nếu giao toàn bộ roadmap, tiếp tục theo thứ tự bên dưới. Khi thiếu dữ liệu, vẫn viết và chạy unit test, smoke test trên dữ liệu giả, ghi rõ phần bị chặn và làm tiếp phần độc lập. Không dùng số liệu giả trong bảng thực nghiệm thật.
+Hoàn thành một thí nghiệm từ code đến kiểm thử, phân tích và báo cáo trước khi chuyển sang thí nghiệm phụ thuộc vào nó. Nếu người dùng giao riêng một E, giới hạn phạm vi theo yêu cầu đó. Nếu giao toàn bộ roadmap, tiếp tục theo thứ tự bên dưới. Khi thiếu dữ liệu, vẫn viết và chạy unit test, smoke test trên dữ liệu giả, ghi rõ phần bị chặn và làm tiếp phần độc lập. Không dùng số liệu giả trong bảng thực nghiệm thật.
 
 | Thứ tự | Hạng mục | Điều kiện chuyển bước |
 |---|---|---|
-| 1 | E12d → E12e → E12f | Xác định đối chứng, donor pool, cách đo utility và các điểm gây nhiễu |
-| 2 | Protocol v2 → E13 | Chia dữ liệu đúng, chạy lại baseline chính, kiểm tra prediction cache |
-| 3 | E14 → E15 | Gate và nhiệt độ được đánh giá riêng. E15 phụ thuộc kết quả E12d |
+| Đã xong | E12d → E12e → E12f | Xác định đối chứng, donor pool, cách đo utility và các điểm gây nhiễu |
+| Đã xong | Protocol v2 → E13 | Chia dữ liệu đúng, chạy lại baseline chính, kiểm tra prediction cache |
+| Hiện tại | E14a → E14b → E14c → E14d → E14e | Kiểm chứng bias, gate theo donor, gate theo aggregate, hiệu chỉnh và chi phí |
+| Tiếp theo | E15 | Đánh giá nhiệt độ riêng sau khi khóa phương án E14 |
 | 4 | E16 → E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
 | 5 | E20 → E21 → E22 → E23 | Đánh giá participation, chi phí, client mới và forgetting |
 | 6 | E24 → E25 → E26 | So sánh baseline, ablation cuối và kiểm chứng trên dữ liệu mới |
 
-Ưu tiên P0 cho E12d–E13, E16–E18, E24–E25. E23 là P2. Các E còn lại là P1. Khi giới hạn tài nguyên, chạy pilot trước và ghi lại phần ma trận còn thiếu.
+Ưu tiên P0 cho E14a–E14d, E16–E18, E24–E25. E23 là P2. Các E còn lại là P1. Khi giới hạn tài nguyên, chạy pilot trước và ghi lại phần ma trận còn thiếu.
 
 ### Khởi động mỗi phiên
 
@@ -87,7 +90,7 @@ python -m experiments.e12d_temperature --dataset all --scenario all --protocol v
 
 `all` mở rộng đúng 5 cặp hợp lệ. Seed của split, mask và thứ tự minibatch phải độc lập với thứ tự job. Tách RNG của corruption và sampling donor khỏi RNG training. Resume chỉ dùng job có manifest khớp và file hoàn chỉnh. Ghi file tạm rồi đổi tên nguyên tử. Chặn duplicate key khi merge.
 
-## 3. Sprint đầu tiên
+## 3. Hồ sơ E12d–E12f đã hoàn thành
 
 ### E12d — Temperature sweep và Uniform
 
@@ -127,7 +130,7 @@ python -m experiments.e12d_temperature --dataset all --scenario all --protocol v
 
 ## 4. Phát triển phương pháp trên protocol v2
 
-### E13 — Adaptive Local–Federated Mixing
+### E13 — Đã hoàn thành · Adaptive Local–Federated Mixing
 
 **Mục tiêu.** Kiểm tra liệu mức khác biệt giữa prediction local và federated có giúp chọn α tốt hơn chỉ dùng số mẫu validation.
 
@@ -153,11 +156,96 @@ def adaptive_alpha(p_local, p_fed, y_onehot, alpha_global, lam):
 - `ridge_state` chỉ dùng mask mô phỏng hợp lệ trên validation. Thiếu dữ liệu trạng thái thì fallback về α own, sau đó α_g.
 - Test nghiệm đóng so với brute-force grid dày, d = 0, λ = 0, λ lớn, α bị chặn tại 0/1 và hoán vị sample ID. Xuất `alpha_by_client.csv` với n_val, info, prior, λ, α, Brier, NTR.
 
-### E14 — Từ chối chuyển giao có hại
+### E14 — Khi nào nên nhận kiến thức từ donor?
 
-So `always`, `self` với utility 0, `hard` nhận khi max U > 0, `soft`, `lcb` và `crossfit_lcb`. Với soft gate dùng `g = sigmoid((max U − δ)/Tg)`, Tg > 0. Chọn δ và Tg trên validation trong grid nhỏ được lưu trước run. Với LCB nhận khi `max_j(U_j − κ sqrt(sigma²_j)) > 0`, κ thuộc `[0, .5, 1, 1.64, 1.96, 2.58]`. Đây là heuristic khi chọn giữa nhiều donor.
+**Mục tiêu chính.** Giảm tổn thất do chuyển giao trên CREMA-D mà vẫn bảo toàn lợi ích trên MELD. Phân biệt hai quyết định. Trọng số w chọn donor theo thứ hạng tương đối. Gate g quyết định nhận hay giữ block dựa trên lợi ích dự kiến của hành động thực tế.
 
-Trộn `(1−g) local_block + g donor_aggregate` trước EMA. Ghi rõ ảnh hưởng của EMA cũ khi g = 0. Test tất cả U âm, biên 0, donor trống, g = 0/1 và variance thiếu. Xuất `gate.csv` với tỷ lệ từ chối, Brier, NTR, Harm trước và sau mixing. Kiểm tra gate không chỉ học cách luôn giữ local.
+#### Mốc đối chiếu trước khi sửa code
+
+Bảng dưới lấy từ [summary.csv E13](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/MER_Full/results_e13/mix/summary.csv), protocol v2, trạng thái own. Raw và FedMSplit cùng dùng `sample_shrink`. Brier và Harm càng thấp càng tốt.
+
+| Scenario | n | Brier Raw | NTR Raw | Harm Raw | Brier FedMSplit |
+|---|---:|---:|---:|---:|---:|
+| CREMA S1 | 91 | 0.3334 | 64.84% | 0.0374 | 0.2784 |
+| CREMA S2 | 91 | 0.3993 | 45.05% | 0.0110 | 0.3768 |
+| CREMA S3 | 91 | 0.2804 | 46.15% | 0.0076 | 0.2801 |
+| MELD F | 50 | 0.5642 | 0% | 0.0000 | 0.7205 |
+| MELD I | 50 | 0.6581 | 2% | 0.0001 | 0.7680 |
+
+Các mốc trên dùng để đối chiếu kết quả thăm dò. Không dùng test để chọn tham số. 
+
+#### Chuẩn bị kỹ thuật
+
+- Đọc `core/protocol.py`, `core/stats.py`, `core/weights.py`, `core/mixing.py`, `experiments/e12f_crossfit.py`, `experiments/e13_mixing.py` và hai analyzer tương ứng. Đối chiếu trước tiên với `results_e13/mix/checks.json` và `summary.csv`.
+- Tạo module dùng chung `core/gating.py`, runner `experiments/e14.py`, analyzer `experiments/analyze_e14.py`, tests `tests/test_e14.py` và script `pipeline_e14.sh` nếu chưa có module tương đương. CLI đề xuất bên dưới cần được implement và kiểm tra bằng `--help`.
+- Giữ v2, cùng 5 seed, 50 round, cùng subset/mask, block-compatible pool, self excluded, context on, β = 0.7 theo đúng chiều EMA trong E12. T cho S1/S2/S3/F/I lần lượt là 0.001/0.0003/0.0003/0.03/0.03. Khóa T trong cả E14.
+- Ghi cả `fed_only` và `sample_shrink`. Đối chứng gồm Local, Raw luôn nhận, Raw luôn từ chối, FedMSplit và Yin. Chỉ dùng lại prediction cache E13 nếu khớp toàn bộ protocol. Gate ảnh hưởng đến training round kế tiếp nên phải chạy lại trajectory chính khi thay gate.
+- Trước khi chạy full, lưu `preregistration.json` với primary contrast, cohort, rule fallback, lịch checkpoint, seed, family Holm, ngân sách, grid và tiêu chí chọn. Tách dữ liệu chọn checkpoint khỏi dữ liệu chọn estimator, gate và α. Có thể cố định round bằng development clients, dùng cùng protocol cho toàn bộ đối chứng rồi báo cáo riêng bảng bridge với E13. Không coi inner split sau chọn checkpoint bằng toàn validation là độc lập.
+
+```bash
+# Chạy từ MER_Full sau khi đã implement CLI
+python -m experiments.e14 --stage a --dataset crema --scenario S1 --protocol v2 --seeds 1 --rounds 3 --smoke --out results_e14a/smoke
+python -m experiments.e14 --stage a --dataset all --scenario all --protocol v2 --seeds 5 --rounds 50 --resume --out results_e14a/full
+python -m experiments.analyze_e14 --stage a --input results_e14a/full
+```
+
+Sau smoke S1, kiểm thử MELD I có kênh thiếu. Kiểm tra regression trên fixture và một seed thực trước khi chạy full. Mỗi stage ghi riêng kết quả. Với stage a chỉ chẩn đoán trên trajectory Raw, stage b–d đo downstream trên từng trajectory, stage e dùng lại log và đo bổ sung nếu thiếu.
+
+### E14a — Tách sai lệch chung và sai lệch riêng của donor · P0
+
+**Giả thuyết.** Một độ dịch chung làm đổi dấu utility nhưng triệt tiêu trong softmax. Phần sai khác giữa các donor mới có thể làm đổi thứ hạng. Crossfit5 là tham chiếu thực nghiệm, chưa phải utility thật trên phân phối đích.
+
+1. Tại round 1, 5, 10, 25, 50, lưu các vector U_train, U_cf2, U_cf5 và U_previous cùng checkpoint trước local update, donor snapshot, recipient, kênh m, state s, tập mẫu chấm và thứ tự donor. Đối chiếu theo ID. Không trừ hai vector lấy từ hai trajectory khác nhau.
+2. Trong mỗi nhóm (seed, round, i, m, s), tính `D_j = U_cf5,j − U_train,j`, `b = mean_j(D_j)`, `r_j = D_j − b`. Lưu b, RMSE phần dư, tỷ lệ `K b² / sum_j D_j²`, Spearman, top-1 agreement, top-5 overlap và khoảng cách L1 giữa hai vector softmax. Nếu mẫu số bằng 0 hoặc correlation không xác định, ghi NA với lý do.
+3. Đo riêng `mean_j[U_j > 0]` và `1[max_j U_j > 0]`. Tỷ lệ donor dương 1% không cho biết bao nhiêu client mở gate. Log cả số donor K, tỷ lệ đổi dấu của max và mức bất đồng theo K. Chia nhỏ own/missing, modality, dataset và round.
+4. Kiểm tra độ nhạy với fold và số mẫu. Chỉ gọi đây là cross-fit trong round vì checkpoint cũ có thể đã nhìn thấy mẫu. Để đo bias tổng quát hóa, thêm nhánh audit riêng với mẫu chưa dùng trong các round trước nếu đủ dữ liệu.
+5. Test cộng cùng hằng số cho mọi U không đổi softmax và có thể đổi quyết định hard gate. Kiểm tra `sum(r) ≈ 0` và đẳng thức phân rã tổng bình phương. Xuất `bias_decomposition.csv`, `rank_agreement.csv`, `gate_disagreement.csv`.
+
+**Quyết định.** Nếu phần dư làm thứ hạng thay đổi lớn, báo cáo giới hạn của hiệu chỉnh bằng một số b. Vẫn thực hiện E14b–c để đánh giá trực tiếp hành động. Không ép kết quả ủng hộ giả thuyết.
+
+### E14b — Gate theo donor tốt nhất · P0
+
+Giữ cùng trọng số `w = softmax(U_train/T)` cho các nhánh chính. Chỉ đổi nguồn tín hiệu cho gate. Chạy `always`, `never`, `hard_train`, `hard_cf2`, `hard_cf5` và `hard_previous` với `g = 1[max U_gate > 0]`. Log thêm `self` theo E12e như đối chứng phụ. Nếu thay luôn nguồn tính w, tách thành ablation khác.
+
+- Với mỗi block, xây candidate từ các donor có kênh m và áp dụng EMA đúng như Raw. Định nghĩa hành động nhận A là candidate sau EMA, hành động từ chối R là block local upload hiện tại. Dùng `new = R + g (A − R)`, không EMA lần hai. Ghi rõ round đầu, state thiếu và cách cập nhật bộ nhớ khi g = 0. Nếu thử gate trước EMA như đề xuất cũ, đặt tên khác và đo lượng kiến thức cũ còn lại.
+- Với pool rỗng hoặc không thể chấm, giữ R và ghi fallback. Test g = 1 tái lập Raw, g = 0 giữ local block. Kiểm tra trước khi tuyên bố `never` tương đương toàn bộ pipeline Local, vì lịch training và checkpoint có thể khác.
+- So `hard_cf2 − hard_train` và `hard_cf2 − always`. Báo cáo tỷ lệ mở theo client/round/kênh, NTR, Harm, Brier, worst 10% trước và sau mixing. Xuất `gate_decisions.csv`, `outcome.csv` và `contrasts.csv`.
+
+### E14c — Đánh giá aggregate thực tế · P0
+
+**Câu hỏi.** Một donor có U dương có đảm bảo tổ hợp donor sau EMA cũng có ích không?
+
+- So `best_donor`, `weighted_proxy = sum_j w_j U_j` và `direct_aggregate`. Đo trên cùng mẫu chấm, cùng mask, cùng candidate và cùng lịch fold. Với nhánh best_donor đối chiếu công bằng, chọn j* trên phần fit rồi chấm j* trên phần ngoài fold. Ghi riêng max tính ngay trên phần chấm để đo tác động chọn cực đại.
+- `U_agg = mean_k[Brier(R_k,y_k) − Brier(A_k,y_k)]`. R_k và A_k là xác suất sau khi forward hai hành động. Khi so từng block, giữ mọi block khác của recipient giống nhau. Thêm nhánh joint thay toàn bộ block khả dụng cùng lúc để đo tương tác. Không đồng nhất trung bình utility với utility của trung bình tham số.
+- Dùng outer 2-fold trong local fitting. Với mỗi fold, fit mô hình phụ và tính w chỉ trên phần bù, khóa candidate và chấm hai hành động trên phần còn lại. Dùng cùng snapshot donor. Pool, feature statistics học từ dữ liệu và mọi bước chọn candidate phải tránh dùng nhãn fold chấm. Log phần phụ thuộc còn lại của normalization v2 và lịch sử checkpoint. Không dùng validation early stopping hoặc test cho gate.
+- Gộp delta theo số mẫu, lấy `g = 1[U_agg > 0]`. Áp dụng quyết định cho bản fit chính thức trên toàn fitting data. Ghi rõ đây là ước lượng ngoài fold cho chính sách, candidate fit lại có thể khác candidate trong fold. Với ít hơn hai mẫu, dùng fallback đã đăng ký và báo n.
+- Test A = R cho U = 0, làm đảo A/R thì U đổi dấu, fold chấm không giao fold fit và mỗi mẫu được chấm đúng một lần. Test mask sai không được truy cập feature ẩn. Xuất `aggregate_utility.csv`, `proxy_vs_direct.csv` và `fold_audit.csv`.
+
+**Contrast chính đề xuất.** So direct_aggregate theo block với always trên v2, cùng `sample_shrink`, own ở năm scenario. Contrast cơ chế là direct_aggregate so với best_donor được chấm ngoài fold. Báo cáo riêng các state thiếu kênh.
+
+### E14d — Hiệu chỉnh bias với chi phí thấp · P0
+
+Đánh giá liệu một số ít phép cross-fit có thể thay thế việc chấm mọi donor ngoài fold.
+
+1. Chọn tập donor mốc J bằng RNG độc lập với U, cùng mask, ngân sách `min(K, k), k ∈ {1,3,5}` theo từng nhánh lấy 1, 3 hoặc 5 donor. Dùng ID cố định giữa train và cf2. Tính `b_hat = mean_{j∈J}(U_cf2,j − U_train,j)` rồi `U_corr,j = U_train,j + b_hat`.
+2. Chỉ dùng U_corr cho quyết định nhận. Offset chung không đổi w. So hard_train, hard_corrected, hard_cf2 đầy đủ và direct_aggregate. Khi J rỗng, fallback đã đăng ký. Nếu đánh giá chất lượng dự báo bias riêng, đo trên donor ngoài J.
+3. Nhánh phụ `g = sigmoid((score−δ)/Tg)`, Tg > 0, hoặc `g = 1[score − κ SE > 0]` với κ thuộc `[0, .5, 1, 1.64, 1.96, 2.58]`. Khóa grid δ và Tg bằng development trước full run. Với aggregate, tính SE từ delta ghép cặp của chính aggregate. Không gán mức tin cậy danh nghĩa cho gate đã chọn cực đại. Nếu thiếu variance, ghi fallback.
+4. Test offset hằng khôi phục đúng dấu trên fixture có bias chung. Test một fixture có residual khác nhau để chỉ ra giới hạn. Xuất `bias_correction.csv`, `anchor_budget.csv` và `ablation.csv`. Không kết luận giảm chi phí nếu vẫn fit cùng số model và chưa đo runtime.
+
+### E14e — Độ tin cậy và chi phí · P1
+
+- Trên tập audit độc lập khi có, đo tỷ lệ nhận có hại và tỷ lệ bỏ lỡ lợi ích, luôn ghi mẫu số. Nếu không có audit độc lập, giới hạn phân tích ở disagreement và downstream NTR/Harm. Không coi crossfit5 là nhãn đúng.
+- Đối chiếu số local fit, forward, donor được tải, bytes, CPU time, wall time và peak RAM trên cùng phần cứng, số worker, seed và round. So với always, hard_cf2 và direct_aggregate. Xuất `reliability.csv`, `cost.csv` và bảng Pareto Brier–Harm–runtime.
+- Báo cáo NTR sau khi trung bình seed theo client như E13. Với `d_i = Brier_method,i − Brier_local,i`, dùng `NTR = mean(d_i > 1e−12)` và `Harm = mean(max(0,d_i))`. Không lấy trung bình NTR theo seed rồi gọi đó là NTR của E13.
+- Chỉ đưa gate vào E15–E19 khi dữ liệu development ủng hộ. Chốt ngưỡng suy giảm Brier chấp nhận được trên MELD và mức cải thiện Harm cần thiết trên CREMA trước khi đánh giá xác nhận. Nếu chưa có ngưỡng hợp lý, chỉ mô tả đánh đổi. Giữ Raw + sample_shrink làm đối chứng cả khi gate thất bại.
+
+#### Điều kiện bàn giao E14
+
+- [ ] Đã sửa mô tả sign-flip trong báo cáo và bổ sung exact test. Không ghi đè kết quả Monte Carlo cũ.
+- [ ] Có test tái lập always, never, kiểm tra fold, EMA, mask, pool rỗng, sample ID và resume.
+- [ ] Có bảng paired Δ Brier, NTR và Harm so với Raw, Local và FedMSplit trên cùng cohort. Ghi cả n client và n speaker.
+- [ ] Có kết luận riêng cho lợi ích chọn donor, lợi ích gate và lợi ích mixing. Các thay đổi chọn sau khi xem test được đánh dấu exploratory.
+- [ ] Cập nhật báo cáo, nhật ký và lệnh chạy tiếp. Hoàn tất E14a–e trước khi mở rộng E15 nếu người dùng chỉ giao sprint E14.
 
 ### E15 — Adaptive temperature
 
@@ -234,7 +322,7 @@ Nếu claim tập trung MER, ưu tiên IEMOCAP. Nếu claim rộng hơn MER, ưu
 2. Secondary gồm accuracy, weighted F1, macro F1, ECE, mean Brier của 10% client tệ nhất, runtime và communication. Ghi rõ tập lớp, zero-division, ECE binning và cách làm tròn số client. Đề xuất 15 bin đều theo confidence và làm tròn lên cho worst decile.
 3. `NTR = mean_i[loss_method,i > loss_local,i]`. `Harm = mean_i max(0, loss_method,i − loss_local,i)`. Dùng đúng cùng sample, seed, state và client cho hai vế. Báo cáo trước/sau mixing.
 4. Chốt contrasts chính, family và chiều Δ trước khi xem test. Mặc định `Δ = Brier(candidate) − Brier(reference)`, âm tốt hơn. Riêng E17 dùng gain ngược dấu, ghi rõ tiêu đề. Ghép cặp theo seed và client trước khi tổng hợp. Không coi các seed lặp là client độc lập.
-5. Bootstrap paired 95% CI và sign-flip hai phía với ít nhất 10.000 lần lấy mẫu, cố định RNG. Dùng `p = (b + 1)/(B + 1)` cho Monte Carlo. Nếu nhiều client cùng speaker, resample và đổi dấu theo cụm speaker. Báo cáo số client và số cụm, giới hạn phụ thuộc do cùng federation. Hiệu chỉnh Holm trong family đã định, giữ cả p gốc và p hiệu chỉnh.
+5. Bootstrap paired 95% CI với 10.000 lượt, sign-flip hai phía exact khi G ≤ 12 và Monte Carlo với ít nhất 10.000 lượt khi G lớn hơn, cố định RNG. Dùng `p = (b + 1)/(B + 1)` cho Monte Carlo. Nếu nhiều client cùng speaker, resample và đổi dấu theo cụm speaker. Báo cáo số client và số cụm, giới hạn phụ thuộc do cùng federation. Hiệu chỉnh Holm trong family đã định, giữ cả p gốc và p hiệu chỉnh.
 6. Không chọn phương pháp, T, λ, checkpoint hay thứ tự công bố theo test. Các kết quả E12c đã xem là exploratory. Với claim xác nhận, ưu tiên cohort/dataset mới chưa dùng cho quyết định thiết kế. Ghi cả kết quả âm và bất định.
 
 ### Kết quả cần lưu
@@ -259,23 +347,23 @@ Không commit raw data, prediction từng người, checkpoint lớn, đường 
 - [ ] Xác nhận đủ job dự kiến, không duplicate, xác suất hợp lệ, split không giao nhau. Nếu chưa đủ, chỉ đánh dấu partial.
 - [ ] Kiểm tra độc lập ít nhất một phép tính Brier và một contrast từ prediction hoặc paired rows.
 - [ ] Bảng chính có baseline, n, Δ, CI, p hiệu chỉnh, chi phí và kết quả bất lợi. Tách validation khỏi test.
-- [ ] Cập nhật `REPORT_ALL.md`, `REPORT_SHORT.md` và bảng lệnh chạy lại. Giữ nội dung lịch sử, tránh trùng số mục 13–14 đang dùng cho giới hạn và tái lập. Có thể chuyển hai mục đó sang phụ lục và sửa liên kết nội bộ.
+- [ ] Cập nhật `MER_Full/REPORT_ALL.md`, `MER_Full/REPORT_SHORT.md`, `EXPERIMENT_PLAN.md` ở gốc repo và bảng lệnh chạy lại. Giữ nội dung lịch sử, tránh trùng số mục 13–14 đang dùng cho giới hạn và tái lập. Có thể chuyển hai mục đó sang phụ lục và sửa liên kết nội bộ.
 - [ ] Ghi trạng thái phiên trong bảng dưới, đường dẫn kết quả và lệnh tiếp tục. Chỉ dùng DONE khi có kết quả thật đã kiểm tra. Test kỹ thuật pass vẫn hợp lệ khi giả thuyết nghiên cứu bị bác bỏ.
 
 ### Nhật ký để agent tiếp quản
 
-| E | Trạng thái ban đầu theo mốc E12c | Việc đầu tiên |
+| Hạng mục | Trạng thái | Việc tiếp theo |
 |---|---|---|
-| E12c | REPORTED | Kiểm tra CSV gốc nếu có |
-| E12d | TODO | Kiểm tra parser T, viết test Top1 và Uniform, chạy S1 smoke |
-| E12e | TODO | Tạo và xác minh 16 cấu hình |
-| E12f | TODO | Kiểm tra tính rời nhau của các fold |
-| v2 và E13 | TODO | Kiểm tra split, normalization và prediction cache |
-| E14–E26 | TODO | Tách thành từng dòng khi bắt đầu và ghi dependency thực tế |
+| E14a | TODO | So khớp donor snapshot, thêm exact test, chạy smoke S1 và I |
+| E14b | TODO | Kiểm thử always/never, so nguồn chấm gate |
+| E14c | TODO | Chấm hành động sau EMA bằng outer folds |
+| E14d | TODO | Đo hiệu chỉnh bằng 1, 3, 5 donor mốc |
+| E14e | TODO | Đối chiếu độ tin cậy, chi phí, quyết định giữ gate |
+| E15–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
 
 #### Trạng thái hiện tại
 
-Code tại commit `c698dd1`, chưa push. Toàn bộ chuỗi chạy bằng `bash MER_Full/pipeline_e12d_e13.sh`; script này resume được.
+Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. Toàn bộ chuỗi chạy bằng `bash MER_Full/pipeline_e12d_e13.sh`; script này resume được.
 
 | E | Trạng thái | Code và test | Kết quả, lệnh chạy |
 |---|---|---|---|
@@ -285,21 +373,21 @@ Code tại commit `c698dd1`, chưa push. Toàn bộ chuỗi chạy bằng `bash 
 | E12f | DONE (125/125 job, REPORT_ALL 12f) | `experiments/e12f_crossfit.py`, `analyze_e12f.py`; `tests/test_e12f.py` 12/12 PASS | `results_e12f/full`, 125 job |
 | v2 và E13 | DONE (175/175 job, REPORT_ALL 12g) | `core/protocol.py`, `experiments/e13_mixing.py`, `analyze_e13.py`, `core/mixing.py`; `tests/test_e13.py` 16/16 PASS | `results_e13/base` (175 job), `results_e13/mix` |
 
-#### Kết quả chính (chạy xong ngày 2026-12-18, chưa push)
+#### Kết quả chính (chạy xong ngày 2026-12-18)
 
 - **E12d:** T chọn trên validation là CREMA S1 0,001, S2/S3 0,0003, MELD 0,03. Ở CREMA, T này gần như Top1; ở MELD là trung bình mềm trên 12–28 donor. `raw_sel` tốt hơn Uniform −0,11 đến −0,19 ở CREMA khi chưa trộn Local. Sau khi trộn Local thì gần như ngang; ở S1, Uniform + Local còn tốt hơn +0,010.
-- **E12e:** context bật luôn có lợi khi mất kênh; pool block tốt hơn full; self và weighting tương tác mạnh. Giữ cấu hình `raw`.
+- **E12e:** context có lợi trung bình trên cả ba kịch bản CREMA khi mất video; pool block tốt hơn full; self và weighting tương tác mạnh. Giữ cấu hình `raw`.
 - **E12f:** U `train` lệch âm, nhưng thứ hạng donor giữ được nên kết quả cuối ngang crossfit5. Quy tắc chọn trên validation chọn holdout, trong khi holdout kém nhất trên test.
 - **E13:** v2 đổi Brier không quá 0,004. Ridge không tốt hơn α_s; ridge_state kém hơn có ý nghĩa.
 
 #### Vấn đề phương pháp phát hiện khi triển khai
 
 1. **Chuẩn hoá ở v1 bị rò dữ liệu.** `e06.standardise` và `e10.setup` tính mean/std trên mọi mẫu không thuộc test của mọi client. Thống kê này gồm cả mẫu validation và cả đặc trưng của những kênh mà client không quan sát được. `core/protocol.py` (v2) chỉ dùng mẫu fitting của những client giữ kênh đó; test xác nhận phân hoạch trùng v1 đến từng chỉ số mẫu. Thống kê dùng chung vẫn được gộp tập trung giữa các client, chưa phải ước lượng liên kết.
-2. **Utility `train` lệch in-sample.** Mô hình own được chấm trên chính dữ liệu vừa học, nên gần như mọi phép thay khối bằng của donor đều bị đánh giá là xấu đi. Trên smoke MELD I, U trung bình là −0,25 và chỉ 0,2% utility dương. Thứ hạng donor vẫn dùng được cho softmax, nhưng dấu của U thì không. Hệ quả là gate `max U > 0` ở E14 sẽ gần như luôn từ chối nếu dùng estimator này; E14 nên dùng utility cross-fit hoặc holdout.
+2. **Utility `train` lệch in-sample.** Mô hình own được chấm trên chính dữ liệu vừa học, nên gần như mọi phép thay khối bằng của donor đều bị đánh giá là xấu đi. Trên smoke MELD I, U trung bình là −0,25 và chỉ 0,2% utility dương. Thứ hạng donor vẫn dùng được cho softmax, nhưng dấu của U thì không. E14a cần đo tỷ lệ max U > 0 trực tiếp vì nhiều donor cùng tham gia.
 3. **Cohort mất kênh đổi theo seed.** Ở S2, S3 và MELD I, tập kênh của client được bốc lại theo seed. Một client chỉ có trạng thái mất kênh ở những seed nó giữ đủ kênh, nên n của ô mất kênh là hợp các client qua các seed (ví dụ 84 thay vì 31 ở CREMA S2).
 4. **p của E12c chưa gom cụm.** E12c lấy p sign-flip theo client, không gom theo speaker trên MELD, và không cộng 1. Các analyzer mới gom cụm theo speaker và dùng p = (b+1)/(B+1), nên CI trên MELD sẽ rộng hơn E12c.
-5. **MELD chỉ có 6 cụm nhân vật.** p nhỏ nhất của bootstrap/sign-flip gom cụm là 0,028, nên sau Holm không contrast MELD nào có thể đạt ý nghĩa. Cần thêm dữ liệu hoặc một đơn vị độc lập khác.
-6. **Validation bị dùng hai lần** (dừng sớm, rồi chọn phương án). Ở E12f, quy tắc chọn trên validation chọn holdout ở cả 5 ô dù holdout kém nhất trên test. Đây là winner's curse của checkpoint nhiễu. Các E sau cần inner-validation hoặc client dev riêng.
+5. **MELD có 6 cụm nhân vật ở các ô đã báo cáo.** Với G = 6, sign-flip hai phía chính xác có p tối thiểu 2/64 = 0,03125 khi không có tie bổ sung. Con số 0,028 trước đây là xấp xỉ Monte Carlo. Trong `core/stats.py`, thêm nhánh exact cho G ≤ 12. Liệt kê mọi vector dấu theo cụm, dùng tổng delta theo cụm chia tổng số client, đếm cả tie và tính p = b/2^G. Không cộng 1 ở nhánh exact. Test 6 cụm cùng dấu cho p = 0,03125 và mọi delta bằng 0 cho p = 1. Dùng G thực tế của từng contrast. Giữ Monte Carlo cho G lớn và giữ bootstrap CI riêng. Tính lại Holm trên trọn family nếu có paired rows, lưu file phiên bản mới. Với 6 cụm, nêu hạn chế về độ chính xác của CI. Không suy kết quả Holm chỉ từ số phép thử.
+6. **Validation bị dùng hai lần** (dừng sớm, rồi chọn phương án). Ở E12f, quy tắc chọn trên validation chọn holdout ở cả 5 ô dù holdout kém nhất trên test. Winner’s curse do chọn checkpoint nhiễu là một giả thuyết cần kiểm tra. Các E sau cần inner-validation hoặc client dev riêng.
 7. **Ở E12d, lưới T chạm biên.** Ở CREMA S2/S3, T = 0 tốt nhất trên validation, nhưng quy tắc buộc chọn T hữu hạn dương nhỏ nhất (0,0003).
 8. **Thêm chính client vào pool là trộn Local ngầm** (E12e). Vì U của `train` lệch âm, chính client (U = 0) nhận 35% trọng số ở MELD F và 70% ở CREMA S2/S3.
 

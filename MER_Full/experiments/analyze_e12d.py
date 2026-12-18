@@ -72,9 +72,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--runs', default='results_e12d/full'); ap.add_argument('--e11', default='results_e11')
     ap.add_argument('--e12c', default=None, help='raw_ns_check.*/results_e12 to verify v1 reproduction')
-    ap.add_argument('--B', type=int, default=10000)
+    ap.add_argument('--B', type=int, default=10000); ap.add_argument('--out', default=None, help='output directory (default: --runs)')
     args = ap.parse_args(argv)
-    runs = Path(args.runs)
+    runs = Path(args.runs); dst = Path(args.out) if args.out else runs; dst.mkdir(parents=True, exist_ok=True)
     man, jobs, missing = load_jobs(runs)
     checks = dict(jobs_expected=len(man['jobs_expected']), jobs_found=len(jobs), missing=missing,
                   status='complete' if not missing else 'partial')
@@ -138,7 +138,7 @@ def main(argv=None):
     tc = (pc.groupby(['dataset', 'scenario', 'variant', 'T', 'Tnum', 'state', 'client'])[['val_own', 'brier']].mean()
           .groupby(['dataset', 'scenario', 'variant', 'T', 'Tnum', 'state']).mean().reset_index()
           .sort_values(['dataset', 'scenario', 'variant', 'state', 'Tnum']))
-    tc.to_csv(runs / 'temperature_curve.csv', index=False)
+    tc.to_csv(dst / 'temperature_curve.csv', index=False)
 
     # ------------------------------------------------------------------ T selection
     own = tc[tc.state == 'own'][['dataset', 'scenario', 'variant', 'T', 'Tnum', 'val_own']].rename(
@@ -157,7 +157,7 @@ def main(argv=None):
             trows.append((ds, sc, 'raw_ns', x['T'], x['val'], x['Tn'] == t_fin, False))
     tsel = pd.DataFrame(trows, columns=['dataset', 'scenario', 'variant', 'T', 'val_own', 'chosen_finite',
                                         'chosen_grid'])
-    tsel.to_csv(runs / 'tsel.csv', index=False)
+    tsel.to_csv(dst / 'tsel.csv', index=False)
 
     def tname(t):
         return 'inf' if math.isinf(t) else f'{t:g}'
@@ -196,7 +196,7 @@ def main(argv=None):
                                  (p.argmax(1) == r['yt']).mean(), lb, al))
     mdf = pd.DataFrame(rows, columns=['dataset', 'scenario', 'seed', 'client', 'state', 'method', 'brier', 'acc',
                                       'local_brier', 'alpha'])
-    mdf.to_csv(runs / 'per_client.csv', index=False)
+    mdf.to_csv(dst / 'per_client.csv', index=False)
 
     # summary: client-balanced means, NTR and Harm against Local on identical client/seed/state
     cm = mdf.groupby(['dataset', 'scenario', 'state', 'method', 'client'])[
@@ -209,7 +209,7 @@ def main(argv=None):
     summ['T_sel'] = summ.apply(lambda x: tname(sel[(x.dataset, x.scenario)]['raw_grid' if x.method.startswith(
         'raw_grid') else 'raw_sel']) if x.method.split('+')[0] in ('raw_sel', 'raw_grid', 'raw_ns_lk') else
         {'uniform': 'inf', 'top1': '0'}.get(x.method.split('+')[0], ''), axis=1)
-    summ.to_csv(runs / 'summary.csv', index=False)
+    summ.to_csv(dst / 'summary.csv', index=False)
 
     # ------------------------------------------------------------------ contrasts
     FAM = [('A', 'raw_sel', 'uniform', False), ('A+', 'raw_sel+local_s', 'uniform+local_s', False),
@@ -237,7 +237,7 @@ def main(argv=None):
     con['p_holm'] = np.nan
     for fam, idx in con.groupby('family').groups.items():
         con.loc[idx, 'p_holm'] = holm(con.loc[idx, 'p'].to_numpy())
-    con.to_csv(runs / 'contrasts.csv', index=False)
+    con.to_csv(dst / 'contrasts.csv', index=False)
 
     # ------------------------------------------------------------------ weight diagnostics
     dg = []
@@ -254,8 +254,8 @@ def main(argv=None):
     agg = dg.groupby(keys, observed=True).apply(lambda x: pd.Series(dict(
         K=np.average(x.K, weights=x.n), n_eff=np.average(x.n_eff, weights=x.n), H=np.average(x.H, weights=x.n),
         fallback=np.average(x.fallback, weights=x.n), rows=x.n.sum())), include_groups=False).reset_index()
-    agg.drop(columns=['H']).to_csv(runs / 'effective_donors.csv', index=False)
-    agg.drop(columns=['n_eff']).to_csv(runs / 'entropy.csv', index=False)
+    agg.drop(columns=['H']).to_csv(dst / 'effective_donors.csv', index=False)
+    agg.drop(columns=['n_eff']).to_csv(dst / 'entropy.csv', index=False)
     checks['fallback_rate_max'] = float(agg.fallback.max())
 
     # ------------------------------------------------------------------ independent re-check of one contrast
@@ -270,7 +270,7 @@ def main(argv=None):
     k0 = next(iter(by)); r = next(iter(by[k0].values())); pt = r['es']['own'][1]; y = r['yt']
     loop = np.mean([sum((pt[i, c] - (c == y[i])) ** 2 for c in range(pt.shape[1])) for i in range(len(y))])
     checks['recheck_brier'] = dict(vectorised=float(bri(pt, y).mean()), loop=float(loop))
-    (runs / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
+    (dst / 'checks.json').write_text(json.dumps(checks, indent=1, default=str))
 
     pd.set_option('display.width', 250); pd.set_option('display.max_rows', 400)
     print(json.dumps(checks, indent=1, default=str))
