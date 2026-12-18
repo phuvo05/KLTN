@@ -4,7 +4,7 @@
   "ffmpeg_version": "7.0.2",
   "imageio_ffmpeg": "0.6.0",
   "paths": {
-    "drive_root": "/content/drive/MyDrive/KLTN_GPU",
+    "drive_root": "/content/drive/MyDrive/KLTN_colab/G02",
     "clean_root": "/content/drive/MyDrive/KLTN_colab",
     "work": "/content/kltn_work",
     "runs": "{drive_root}/runs",
@@ -17,6 +17,13 @@
     "crema_clean": "{clean_root}/crema_full_emb.npz",
     "meld_clean": "{clean_root}/meld_emb.npz"
   },
+  "sources": {
+    "crema_repo": "https://github.com/CheyneyComputerScience/CREMA-D.git",
+    "meld_url": "https://web.eecs.umich.edu/~mihalcea/downloads/MELD.Raw.tar.gz",
+    "meld_bytes": 10878146150,
+    "meld_sha256": null
+  },
+  "persist_raw_to_drive": true,
   "device": "auto",
   "precision": "fp32",
   "cpu_threads": null,

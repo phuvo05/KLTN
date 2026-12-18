@@ -86,13 +86,24 @@ Full matrix, cohort all, both datasets: about 5.5 h on one T4 and 1.7 GB on Driv
 vCPU runtime (`prepare_meld.load` decodes audio and video for each modality pass). Caveats: 32 clips per dataset; the MELD
 pilot clips average 3.3 s, the throughput of the full set may differ; times exclude model loading (~10 s per encoder).
 
+## 2026-12-18 · stage 3: raw media downloaded on Colab (no upload from the local machine)
+
+`stage.py` now downloads from the public sources when Drive holds no copy: the CREMA-D manifest is rebuilt from the
+repository's Git LFS pointers (Colab result byte-identical to the local manifest, SHA-256 `539665ef…9e973f3`, 7442
+clips), the clips come through `fetch_full.py` (SHA-256 and size per clip), and `MELD.Raw.tar.gz` is downloaded with
+curl (10,878,146,150 bytes, size-checked; 3 min 25 s on the Colab runtime, about 50 MB/s). Copies go to
+`MyDrive/KLTN_colab/G02/raw/` (`crema_full_manifest.txt`, `MELD.Raw.tar.gz`, `crema_raw.tar` once the CREMA-D download
+ends). Observed during the run: CREMA-D 2861/7442 clips after 4 min, 0 failed (occasional HTTP 500 from GitHub, retried).
+The run was not watched to the end; if `crema_raw.tar` is missing on Drive, cell 1 downloads again (resumable).
+
 ## What the user must do next
 
-1. Put the raw media on Drive (`MyDrive/KLTN_GPU/raw/` or set `paths.raw_drive`): `crema_full_manifest.txt` (the notebook
-   then downloads the public CREMA-D clips and checks SHA-256) and `MELD.Raw.tar.gz`; clean caches in `MyDrive/KLTN_colab/`.
-2. Make the G02 code reachable from Colab: push the local commit, or upload `KLTN_code.zip` to `MyDrive/KLTN_GPU/code/`.
-3. Choose budgets, then open `MER_Full/colab/G02_extract.ipynb` on a GPU runtime with
-   `MODE='priority'`, `OVERRIDES=['max_minutes=240', 'max_output_gb=4']`.
+Default Drive folder is now `MyDrive/KLTN_colab/G02/` (notebook `DRIVE`, config `drive_root`).
+1. Upload to `MyDrive/KLTN_colab/`: `crema_full_emb.npz` (local `MER_Full/crema_full_emb.npz`) and `meld_emb.npz`
+   (local `data/meld_emb.npz`).
+2. Upload `data/KLTN_code.zip` (this commit's code, built locally) to `MyDrive/KLTN_colab/G02/code/`, or push and clone.
+3. Open `MER_Full/colab/G02_extract.ipynb` on a GPU runtime, set `MODE='full'` (covers priority and the clean control)
+   and budgets, e.g. `OVERRIDES=['max_minutes=480', 'max_output_gb=4']`, then *Run all*. Raw media need no upload.
 
-Resume / next command (from `MER_Full/` on Colab):
-`python colab/extract.py --config colab/gpu_config.json --dataset crema --mode priority --resume --set max_minutes=240 --set max_output_gb=4`
+Resume command (from `MER_Full/` on Colab):
+`python colab/extract.py --config colab/gpu_config.json --dataset crema --mode full --resume --set max_minutes=480 --set max_output_gb=4`
