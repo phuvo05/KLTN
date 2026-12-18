@@ -1,0 +1,28 @@
+{
+ "experiment": "E15 adaptive temperature",
+ "written": "2026-12-18, before any full E15 run (smoke runs only, 1 seed, 3 rounds)",
+ "protocol": "v2, 5 seeds, 50 rounds, Raw weights (U_train, block-compatible pool, self excluded, context on), E12 EMA beta 0.7, no gate (E14 decision); T0 locked from E12d: CREMA S1 0.001, S2/S3 0.0003, MELD F/I 0.03. Baseline 'base' = fixed_T<T0>, tested equal to E14 always (= E13 Raw) bit for bit.",
+ "policies": {
+  "a fixed": "T in {0 (Top1), 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, inf (Uniform)} for every (state, block)",
+  "b unc": "T = T0 + gamma sqrt(mean_j SE_j^2) over valid donors, gamma in {0.25, 0.5, 1, 2, 5, 10}; SE undefined -> T0 (logged)",
+  "c ent": "T with normalised weight entropy h in {0.1, 0.25, 0.5, 0.75, 0.9}, bisection on log T in [1e-4, 10]; K <= 1 or all utilities tied -> T0; unattainable -> range end (logged)",
+  "d mod": "T0 * f on one block, f in {0.1, 10} (CREMA a, v; MELD t, a, v)",
+  "d ctx": "T0 * f on missing-modality states only, f in {0.1, 10}"
+ },
+ "jobs": "a 250, b 150, c 125, d 170 (CREMA 6 x 15, MELD 8 x 10) = 695",
+ "outcome": "test Brier of the own state at the validation-early-stopped checkpoint, after mixing with v2 Local by sample_shrink (E11); unmixed reported as secondary (_U families)",
+ "independent_validation": "Selection never uses a client's own validation for its own configuration: clients are split into 2 folds of clusters (CREMA actor, MELD speaker), balanced on client count (greedy, largest cluster first, tie crc32). For each target fold a family's configuration minimises the mean (over clients of the other fold) of the seed-averaged own-state validation Brier after mixing. Ties within 1e-12 -> base, then the first listed. Validation is still used for checkpoint and alpha of every client (known double use, E13 issue 6), but not for its own configuration choice.",
+ "families": {
+  "T_scn": "fixed grid, per scenario", "T_glob": "one fixed T for all 5 scenarios (mean of scenario means)",
+  "unc": "base + unc_g*", "ent": "base + ent_h*", "mod": "base + mod_* of the dataset", "ctx": "base + ctx_x*",
+  "T_client": "EXPLORATORY: per client from the fixed grid on its own validation; not eligible for the decision"
+ },
+ "tests_holm": {
+  "E15": "sel_<family> - base, own, mixed: 6 families x 5 scenarios = 30 tests, one Holm family",
+  "E15_miss": "same on missing-modality states", "E15_expl": "sel_T_client - base",
+  "REF": "sel_<family> and base vs local and fedmsplit, descriptive",
+  "_U": "every family before mixing"
+ },
+ "statistics": "paired client deltas (seeds averaged per client); bootstrap CI; sign-flip p clustered by speaker on MELD, exact when G <= 12, Monte Carlo (b+1)/(B+1), B = 10000 otherwise",
+ "decision_rule": "An adaptive family is carried forward only if (1) its out-of-fold validation gain vs base is negative (better) in at least 3 of 5 scenarios, and (2) its test Delta Brier vs base (own, mixed) is <= -0.002 in at least 3 of 5 scenarios and > +0.002 in none. If several pass, the one with the largest mean out-of-fold validation gain is carried forward (no test-based tie-break). Otherwise T0 stays locked. This sprint is development data; confirmation needs data not used here."
+}
