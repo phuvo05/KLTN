@@ -105,6 +105,17 @@ SHA-256 unchanged); tests 0 failed; CUDA Tesla T4. CREMA-D full: 59 shards × 16
 Local `MELD.Raw.tar.gz` SHA-256 `a56b4407d574195cbce470d86f9c9d72fcfea59b0e34502ecd4babee4a5c613e` (Drive copies only
 size-checked). Results, verification and hand-off: not yet available.
 
+## 2026-12-19 · stage 6: G02 full COMPLETE and VERIFIED (run `g02_s42_v2`)
+
+- CREMA-D full: COMPLETE, 7440 samples, 59 shards × 16 conditions, 0 failures.
+- MELD full: COMPLETE, 13669 samples, 107 shards × 21 conditions; after the resume 219 shards published in 144.8 min
+  on the T4, 0 failures.
+- `verify.py` (full, both datasets): every condition PASS (no FAIL line; e.g. MELD t/drop p0.1/0.2/0.3 drop rate
+  0.081/0.188/0.322, v/bright x0.25 cosine to clean mean 0.915), "VERIFIED 0 problems".
+- Hand-off: `MyDrive/KLTN_colab/G02/handoff/g02_s42_v2/` (manifest, checksums, jobs, failures, environment,
+  verify_report, README). Shards: `MyDrive/KLTN_colab/G02/runs/g02_s42_v2/`.
+- Not done yet: local check (role C) after download, adapter smoke on CREMA S1 / MELD F, then E18b on CPU (role D).
+
 ## 2026-12-19 · stage 5: full run resumed after a stop (real resume on a fresh runtime)
 
 The user stopped the runtime on 2026-12-18 during MELD audio. Fresh T4 runtime, same notebook, *Run all*: staging
