@@ -1,4 +1,4 @@
-# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E16)
+# Báo cáo tổng hợp: chọn kênh và chọn bên gửi trong pFL đa phương thức (pilot, E04–E17)
 
 Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier (↓, tổng bình phương sai số trên các lớp, trung bình theo mẫu); khoảng tin cậy là bootstrap 95% theo người nhận/client (10.000 lượt) sau khi trung bình seed; p là kiểm định hoán vị dấu hai phía. Đến E12c có nhiều phép so sánh và không hiệu chỉnh, nên p quanh 0,01–0,05 chỉ là gợi ý. Từ E12d trở đi, p được hiệu chỉnh bằng Holm, gom cụm theo nhân vật ở MELD (mục 13). "lower/higher" là số người có Brier thấp hơn/cao hơn.
 
@@ -30,6 +30,8 @@ Thí nghiệm thăm dò, không có tuyên bố SOTA. Trừ khi ghi khác: Brier
 13. **Nhiệt độ thích ứng (E15, mục 12i): giữ ent, lợi ích nhỏ.** Chọn T sao cho entropy trọng số donor bằng h (h chọn cross-client 2-fold) là family duy nhất đạt luật đăng ký trước. Kết quả: CREMA S1/S2/S3 giảm 0,003/0,008/0,002 Brier (chỉ S2 có ý nghĩa sau Holm), MELD giữ T0. Lợi ích chỉ xuất hiện sau khi trộn Local; trước trộn, T cao hơn làm CREMA S2/S3 kém đi. Khi mất video ở CREMA, mức giảm rõ hơn (0,011–0,018, có ý nghĩa).
 
 14. **Khan hiếm nhãn (E16, mục 12j): lợi ích liên kết tăng mạnh khi ít nhãn ở CREMA, không ở MELD.** Với 5 nhãn mỗi client, sel_ent tốt hơn Local 0,17–0,46 Brier ở CREMA (so với −0,01 đến +0,02 ở full; H1 Holm 0,001), nhưng phần lớn vì Local ở 5–10 nhãn kém hơn cả dự đoán đều. Ở MELD lợi ích gần như phẳng theo budget. Lock của E15 còn mạnh hơn khi ít nhãn ở CREMA, nhưng thất bại ở MELD F với 5 nhãn (+0,046). Yin tốt hơn sel_ent khi ít nhãn (CREMA B = 5: 0,58–0,70 so với 0,62–0,77). Trong quần thể trộn budget, client đủ nhãn ở CREMA S1 bị hại +0,047.
+
+15. **Lệch nhãn có kiểm soát (E17, mục 12k): ngữ cảnh kênh kém đi, lợi ích liên kết không theo một quy luật chung.** Với khoảng 20 nhãn mỗi client, utility theo ngữ cảnh kênh đã kém hơn utility của trạng thái own, và kém thêm 0,007–0,019 khi nhãn lệch nhiều hơn ở CREMA (H1 bác theo chiều ngược, Holm ≤ 0,023 ở 3/4 ô). Lợi ích sel_ent so với Local tăng +0,08 khi lệch theo Dirichlet ở CREMA (Holm 0,0006), nhưng không đơn điệu theo số lớp mỗi actor và giảm −0,027 ở MELD F. Lock của E15 thất bại ở MELD F từ δ = 1 (tới +0,012). Yin tốt hơn sel_ent ở mọi mức.
 
 Gợi ý hướng đề tài (cập nhật sau E12b): **trọng số donor theo utility của từng khối kênh, có điều kiện theo ngữ cảnh kênh và không co utility, cộng với trọng số tin-vào-Local co theo Empirical Bayes** (thuật toán ở mục 12b). Phần đóng góp nên nhấn vào:
 - trộn Local có co α, vì đây là phần cho tính ổn định trên cả hai bộ dữ liệu;
@@ -877,6 +879,96 @@ CREMA S3 có ít hơn 40 nhãn mỗi client, nên B = 40 trùng với full.
 - Chuẩn hoá đặc trưng dùng toàn bộ đặc trưng fitting của v2 (không giám sát). Đây là dữ liệu không nhãn mà client thật có thể có, nhưng vẫn là thống kê gộp tập trung.
 - Tất cả là dữ liệu phát triển.
 
+### 12k. E17: lệch nhãn có kiểm soát (`results_e17/`)
+
+**Câu hỏi.** Khi phân phối nhãn giữa các client lệch nhau nhiều hơn, (H1) utility theo ngữ cảnh kênh có giúp nhiều hơn không, và (H2) lợi ích liên kết so với Local thay đổi thế nào? (H3) Lock của E15 có còn đúng không?
+
+**Thiết kế (đăng ký trước trong `preregistration_e17.json`).**
+- **E17a (CREMA S1, S2; 350 job):** mỗi actor chỉ giữ K ∈ {6, 5, 4, 3, 2} lớp train.
+  - Tập lớp C_K lồng nhau, lấy từ một hoán vị theo `rng(5000 + seed)`. Hoán vị được rút lại cho tới khi C_2 có ít nhất 2 mẫu fit và 1 mẫu validation.
+  - Số nhãn mỗi client giữ cố định qua K (bằng số mẫu thuộc C_2, trung bình khoảng 19), nên chỉ thành phần lớp thay đổi.
+  - Test giữ đủ 6 lớp. Vì vậy ở K = 2, client chỉ thấy 2/6 lớp của test khi huấn luyện.
+- **E17b (CREMA S1, S2 và MELD F, I; 700 job):** tỉ lệ lớp mỗi client lấy theo Dirichlet δ ∈ {10, 1, 0,5, 0,3, 0,1} (`rng(6000 + seed)`). Budget là 20 nhãn ở CREMA và 40 nhãn ở MELD. Khi một lớp hết mẫu, xác suất được chuẩn hoá lại trên các lớp còn lại.
+- **Phương pháp:** local, fedmsplit, yin, base (T0), raw_ns (tắt ngữ cảnh: dùng utility của trạng thái own cho mọi trạng thái), ent_h0.25, ent_h0.5. `sel_ent` chọn h cross-client 2-fold riêng cho từng (kịch bản, mức).
+- **Dấu (riêng E17):** gain = Brier(tham chiếu) − Brier(ứng viên), **dương là ứng viên tốt hơn**.
+  - fed_gain = Local − sel_ent (own).
+  - ctx_gain = raw_ns − base, đo ở các trạng thái mất kênh.
+- **Giả thuyết:**
+  - H1: ctx_gain(lệch nhất) − ctx_gain(ít lệch nhất) ≥ +0,005 với Holm < 0,05 ở CREMA là "tăng"; ≤ −0,005 là "giảm".
+  - H2: tương tự cho fed_gain với ngưỡng ±0,01.
+  - H3: sel_ent − base > +0,002 ở một mức là lock thất bại ở mức đó.
+  - MELD chỉ đọc theo độ lớn và CI.
+
+**Kiểm tra (`checks.json`, `tests/test_e17.py` ALL PASS).**
+- Đủ 350/350 và 700/700 job; không xác suất lỗi; không trùng mẫu giữa các split.
+- Stage a: số nhãn giống nhau qua K; nhãn nằm trong C_K; ở K = 2 mọi client được đánh giá có đúng 2 lớp.
+- Stage b: số nhãn không vượt budget. Test giống hệt nhau qua các mức.
+- raw_ns trùng bit-for-bit với raw_ns của E12d; base ở mức full trùng với E15 fixed_T0.
+- Kiểm tra Brier và contrast bằng tay đều khớp.
+
+**Mức lệch thực tế (trung bình theo client):**
+- Stage a, K = 6 → 2: entropy nhãn chuẩn hoá giảm 0,94 → 0,39; JSD so với phân phối gộp tăng 0,04 → 0,46.
+- Stage b, δ = 10 → 0,1: entropy giảm 0,91 → 0,57 (CREMA) và 0,90 → 0,51 (MELD); số lớp thấy được giảm 5,8 → 3,3 (CREMA) và 6,7 → 3,9 (MELD).
+
+**Kết quả chính (Brier test, own, sau trộn Local):**
+
+| Kịch bản | Mức | Local | base (T0) | sel_ent | Yin | fed_gain [CI] |
+|---|---|---|---|---|---|---|
+| CREMA S1 | K6 / K4 / K2 | 0,669 / 0,838 / 1,302 | 0,592 / 0,691 / 1,132 | 0,504 / 0,574 / 1,132 | 0,485 / 0,538 / 1,115 | +0,165 / +0,264 / +0,170 |
+| CREMA S1 | δ10 / δ0,5 / δ0,1 | 0,707 / 0,919 / 1,104 | 0,598 / 0,739 / 0,849 | 0,507 / 0,605 / 0,821 | 0,487 / 0,560 / 0,668 | +0,200 / +0,314 / +0,284 |
+| CREMA S2 | K6 / K4 / K2 | 0,705 / 0,838 / 1,239 | 0,655 / 0,752 / 1,142 | 0,599 / 0,687 / 1,142 | 0,576 / 0,645 / 1,078 | +0,106 / +0,151 / +0,097 |
+| CREMA S2 | δ10 / δ0,5 / δ0,1 | 0,726 / 0,912 / 1,059 | 0,662 / 0,797 / 0,914 | 0,604 / 0,716 / 0,861 | 0,580 / 0,659 / 0,773 | +0,123 / +0,197 / +0,198 |
+| MELD F | δ10 / δ0,5 / δ0,1 | 0,873 / 0,927 / 0,953 | 0,718 / 0,767 / 0,821 | 0,718 / 0,779 / 0,825 | 0,701 / 0,736 / 0,784 | +0,154 / +0,149 / +0,128 |
+| MELD I | δ10 / δ0,5 / δ0,1 | 0,872 / 0,922 / 0,934 | 0,808 / 0,851 / 0,864 | 0,793 / 0,828 / 0,858 | 0,766 / 0,798 / 0,830 | +0,079 / +0,094 / +0,076 |
+
+Mọi fed_gain ở CREMA có Holm ≤ 0,002. MELD có CI không chứa 0 ở mọi mức, nhưng Holm 0,31 (6 cụm).
+
+**H1: lệch nhãn làm utility theo ngữ cảnh kém đi, ngược với giả thuyết.**
+
+| Kịch bản, trạng thái | ctx_gain ít lệch → lệch nhất | Hiệu [CI] | Holm | Kết luận |
+|---|---|---|---|---|
+| CREMA S1 miss_v, K6 → K2 | −0,003 → −0,021 | −0,018 [−0,024; −0,012] | 0,001 | giảm |
+| CREMA S1 miss_v, δ10 → δ0,1 | −0,005 → −0,024 | −0,019 [−0,026; −0,012] | 0,001 | giảm |
+| CREMA S2 miss_v, K6 → K2 | −0,003 → −0,010 | −0,007 [−0,015; +0,001] | 0,45 | không kết luận |
+| CREMA S2 miss_v, δ10 → δ0,1 | −0,005 → −0,020 | −0,015 [−0,024; −0,006] | 0,023 | giảm |
+| MELD F (4 trạng thái), δ10 → δ0,1 | ≈ 0 → −0,001 đến −0,004 | −0,001 đến −0,004, CI < 0 | 0,28–0,5 | không kết luận (dưới ngưỡng 0,005) |
+| MELD I miss_t, δ10 → δ0,1 | −0,003 → −0,008 | −0,005 [−0,009; −0,003] | 0,28 | giảm (theo CI) |
+| MELD I (3 trạng thái còn lại) | | −0,003 đến −0,004, CI chứa 0 | 0,75 | không kết luận |
+
+- ctx_gain đã âm ngay ở mức ít lệch nhất (CREMA −0,003 đến −0,005). Nghĩa là với khoảng 20 nhãn mỗi client, utility riêng cho trạng thái mất kênh đã kém hơn utility của trạng thái own. Điều này khác 12c (đủ nhãn, ngữ cảnh giúp ở 9/11 ô).
+- Khi lệch tăng, ctx_gain âm thêm 0,007–0,019 ở CREMA. Utility theo trạng thái được ước lượng trên ít mẫu hơn và thành phần lớp hẹp hơn, nên nhiễu hơn.
+
+**H2: lệch nhãn làm tăng lợi ích liên kết theo Dirichlet ở CREMA, không đơn điệu theo K, giảm ở MELD F.**
+- **CREMA, Dirichlet:** fed_gain δ0,1 − δ10 = +0,084 [+0,062; +0,108] (S1) và +0,075 [+0,060; +0,090] (S2), Holm 0,0006: **tăng**.
+- **CREMA, K:** K2 − K6 = +0,005 (S1) và −0,009 (S2), không kết luận. fed_gain có dạng chữ U ngược, cao nhất ở K4 (+0,264/+0,151). Ở K = 2, cả Local và sel_ent đều có Brier trên 1,1 vì test có 4 lớp client chưa từng thấy.
+- **MELD F:** δ0,1 − δ10 = −0,027 [−0,039; −0,013]: **giảm** theo CI (Holm 0,125). **MELD I:** −0,003, CI chứa 0: không kết luận.
+- **Tương quan theo client (stage b, Spearman, p chưa hiệu chỉnh):** ở CREMA, client có entropy nhãn thấp hơn được lợi nhiều hơn (ρ = −0,37/−0,33 với H; +0,35/+0,32 với JSD). Ở MELD tương quan yếu hơn (JSD ρ = +0,20/+0,17).
+
+**H3: lock của E15.**
+- **CREMA:** lock giữ ở mọi mức. ent tốt hơn T0 từ −0,03 đến −0,13 khi lệch vừa (K3–K6, mọi δ; Holm 0,003). Ở K = 2, cả hai fold chọn T0 nên sel_ent = base.
+- **MELD F:** **lock thất bại ở δ = 1; 0,5; 0,3; 0,1** (+0,004 đến +0,012, lớn nhất +0,0116 ở δ0,5). Fold 1 chọn h = 0,5 theo validation, nhưng test kém hơn T0. Ở δ = 10 cả hai fold chọn T0.
+- **MELD I:** lock giữ; ent tốt hơn T0 −0,006 đến −0,023.
+- Đây là lần thứ hai lock thất bại ở MELD F (lần đầu ở E16, B = 5). Theo đăng ký trước, E17 không đổi phương pháp.
+
+**Các điểm khác.**
+1. **Yin tốt hơn sel_ent ở mọi mức và mọi kịch bản** (sel_ent − Yin từ +0,016 đến +0,153; CREMA Holm ≤ 0,004 trừ S1 K2 Holm 0,15; MELD p chính xác 0,031 ở mọi ô). Khoảng cách lớn nhất khi lệch mạnh: CREMA S1 δ0,1 là 0,821 so với 0,668. Với khoảng 20 nhãn mỗi client, kết quả này lặp lại E16.
+2. **FedMSplit chỉ hơn Local 0,007–0,034** ở CREMA và gần như ngang Local ở MELD, ở mọi mức lệch.
+3. **Mất kênh:** sel_ent tốt hơn Local ở trạng thái mất kênh 0,09–0,22 ở CREMA (mất video, Holm ≤ 0,005) và 0,04–0,14 ở MELD.
+4. **NTR và Harm** của sel_ent gần 0: NTR bằng 0 ở 27/30 ô, lớn nhất 0,088 (CREMA S2 K6); Harm không quá 0,003.
+
+**Quyết định.**
+- H1 bị bác theo chiều ngược: lệch nhãn làm utility theo ngữ cảnh kém đi (CREMA S1 cả hai cách tạo lệch, S2 theo Dirichlet). Ở chế độ khoảng 20 nhãn, raw_ns tốt hơn base ở mọi mức lệch. Utility theo ngữ cảnh chỉ nên dùng khi client có đủ nhãn (12c).
+- H2: liên kết có lợi hơn khi lệch nhãn theo Dirichlet ở CREMA, nhưng không đơn điệu theo số lớp và giảm ở MELD F. Không có quy luật chung "lệch càng nhiều càng nên liên kết".
+- H3: lock giữ ở CREMA và MELD I, thất bại ở MELD F khi lệch từ δ = 1. Phương pháp vẫn là `sel_ent`, kèm `base` làm đối chứng. Lỗi lặp lại ở MELD F (E16, E17) được ghi nhận cho E25.
+- Yin vẫn tốt hơn `sel_ent` khi ít nhãn, kể cả khi lệch nhãn. Đây tiếp tục là tín hiệu cho ablation ở E25.
+
+**Giới hạn riêng của E17:**
+- Mọi mức đều ở chế độ ít nhãn (khoảng 19–20 nhãn ở CREMA, 40 ở MELD), nên hiệu ứng lệch nhãn bị lẫn với hiệu ứng khan hiếm nhãn của E16. Chưa có mức lệch nhãn với đủ nhãn.
+- Test giữ đủ 6 lớp; ở K nhỏ, Brier phần lớn đo khả năng dự đoán lớp chưa từng thấy.
+- Chưa đo lại rủi ro client nhiều nhãn bị hại (E16b), vì E17 không trộn budget.
+- MELD chỉ có 6 cụm; không contrast MELD nào có ý nghĩa sau Holm.
+- Tất cả là dữ liệu phát triển.
+
 ## 13. Giới hạn
 
 - Head tuyến tính trên encoder đóng băng. Chưa fine-tune; chưa phát hiện mặt. Siêu tham số lấy từ pilot.
@@ -891,6 +983,7 @@ CREMA S3 có ít hơn 40 nhãn mỗi client, nên B = 40 trùng với full.
 - E14: fit phụ của cross-fit ở CREMA S1/S2 chạy ít bước SGD hơn fit chính (batch 32 trên n ≈ 23–46), nên chênh lệch cf − train lẫn hiệu ứng tối ưu với hiệu ứng dữ liệu. Tập fresh ở CREMA chỉ 4–9 mẫu mỗi client. Chọn κ trên validation đi ngược với test ở CREMA (validation chọn κ = 0).
 - E15: T được chọn cross-client 2-fold (fold MELD chỉ 25 client). Family ent được giữ ở mức tối thiểu của luật (3/5 kịch bản, S3 chỉ −0,00217 so với ngưỡng −0,002); lợi ích chỉ có ở CREMA và chỉ sau khi trộn Local.
 - E16: ở budget 5–10, validation chỉ 1–2 nhãn mỗi client, nên early stopping, α và h rất nhiễu. Chưa chạy FedAvg, Ours, raw_ns ở budget thấp; h chỉ chọn trong {T0; 0,25; 0,5}.
+- E17: mọi mức lệch đều ở chế độ ít nhãn (khoảng 20 nhãn ở CREMA, 40 ở MELD), nên lệch nhãn lẫn với khan hiếm nhãn. Test giữ đủ 6 lớp, nên ở K nhỏ Brier chủ yếu đo lớp chưa từng thấy. Chưa đo lại client nhiều nhãn bị hại.
 
 ## 14. Chạy lại
 
@@ -911,6 +1004,7 @@ Trong WSL Ubuntu, venv `~/kltn-venv` (PyTorch 2.6.0+cu124), thư mục `MER_Full
 | E14a–e | `bash pipeline_e14.sh` (test → a → b → c → d → `analyze_e14 --stage all`; resume theo config hash). Tính lại p exact cho E12d–E13: `python -m experiments.recheck_exact` | `results_e14/{a,b,c,d,e}`, `results_e14/checks.json`, `results_exact/` |
 | E15 | `bash pipeline_e15.sh` (test → a → b → c → d → `analyze_e15`; resume theo config hash) | `results_e15/{a,b,c,d}`, `results_e15/*.csv`, `results_e15/checks.json` |
 | E16 | `bash pipeline_e16.sh` (test → a → b → `analyze_e16`; resume theo config hash; mức full dùng lại `results_e13/base` và `results_e15/{a,c}`) | `results_e16/{a,b}`, `results_e16/*.csv`, `results_e16/checks.json` |
-| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13`, `test_e14`, `test_e15`, `test_e16` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
+| E17 | `bash pipeline_e17.sh` (test → a → b → `analyze_e17`; resume theo config hash) | `results_e17/{a,b}`, `results_e17/*.csv`, `results_e17/checks.json` |
+| Test | `python -m tests.test_stats`, `test_e12d`, `test_e12e`, `test_e12f`, `test_e13`, `test_e14`, `test_e15`, `test_e16`, `test_e17` (thêm `--quick` để bỏ phần huấn luyện) | in PASS/FAIL |
 
 `pipeline_e12_resume.sh` chạy mỗi (kịch bản, biến thể, T) thành một tiến trình và bỏ qua các tệp đã có. Muốn chạy lại hết thì xóa `results_e12/*.pkl` và thêm `S3`/`I` vào vòng lặp của script.

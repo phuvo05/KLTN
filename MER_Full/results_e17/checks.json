@@ -1,0 +1,32 @@
+{
+ "stage_a": {
+  "jobs_expected": 350,
+  "jobs_found": 350,
+  "missing": []
+ },
+ "invalid_probability_arrays": 0,
+ "stage_b": {
+  "jobs_expected": 700,
+  "jobs_found": 700,
+  "missing": []
+ },
+ "stage_a_same_n_across_K": true,
+ "stage_a_classes_le_K": true,
+ "stage_a_K2_exactly_2_classes_eval_clients": true,
+ "stage_b_label_le_budget": true,
+ "test_identical_across_levels": true,
+ "split_overlap_samples": 0,
+ "yv_yt_mismatch_vs_local": 0,
+ "fold_sizes": {
+  "crema": [
+   46,
+   45
+  ],
+  "meld": [
+   25,
+   25
+  ]
+ },
+ "manual_brier_check": true,
+ "manual_contrast_check": true
+}

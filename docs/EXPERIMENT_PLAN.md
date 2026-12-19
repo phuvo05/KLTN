@@ -15,7 +15,8 @@ Hoàn thành một thí nghiệm từ code đến kiểm thử, phân tích và 
 | Đã xong | E14a → E14b → E14c → E14d → E14e (DONE 2026-12-18, kết quả âm: không giữ gate) | Kiểm chứng bias, gate theo donor, gate theo aggregate, hiệu chỉnh và chi phí |
 | Đã xong | E15 (DONE 2026-12-19, giữ ent: T theo entropy mục tiêu, lợi ích nhỏ, chỉ ở CREMA) | Đánh giá nhiệt độ riêng sau khi khóa phương án E14 |
 | Đã xong | E16 (DONE 2026-12-19, H1 đạt ở CREMA, không ở MELD; Yin tốt hơn khi ít nhãn) | Đo ảnh hưởng của ít nhãn |
-| Tiếp theo | E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
+| Đã xong | E17 (DONE 2026-12-19, H1 bác theo chiều ngược: lệch nhãn làm ngữ cảnh kênh kém đi; lock thất bại ở MELD F) | Đo ảnh hưởng của lệch nhãn |
+| Tiếp theo | E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
 | 5 | E20 → E21 → E22 → E23 | Đánh giá participation, chi phí, client mới và forgetting |
 | 6 | E24 → E25 → E26 | So sánh baseline, ablation cuối và kiểm chứng trên dữ liệu mới |
 
@@ -362,7 +363,8 @@ Không commit raw data, prediction từng người, checkpoint lớn, đường 
 | E14e | DONE (phân tích) | Không gate nào đạt luật đăng ký trước; `results_e14/e/decision_rule.csv` |
 | E15 | DONE (695/695 job) | Giữ ent; `results_e15/decision.csv` |
 | E16 | DONE (600 + 150 job) | H1 đạt ở CREMA; `results_e16/hypothesis.csv` |
-| E17–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
+| E17 | DONE (350 + 700 job) | H1 bác theo chiều ngược; `results_e17/hypothesis.csv` |
+| E18–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
 
 #### Trạng thái hiện tại
 
@@ -378,6 +380,7 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 | E14a–e | DONE (475/475 job, REPORT_ALL 12h) | `core/gating.py`, `experiments/e14.py` (commit `9cd6b21`), `analyze_e14.py`, `core/stats.py` (exact sign-flip); `tests/test_e14.py`, `tests/test_stats.py` PASS; `preregistration_e14.json` | `bash MER_Full/pipeline_e14.sh` → `results_e14/{a..e}`, `results_e14/checks.json`; p exact cho E12d–E13: `results_exact/` |
 | E15 | DONE (695/695 job, REPORT_ALL 12i) | `core/temperature.py`, `experiments/e15.py`, `analyze_e15.py`; `tests/test_e15.py` PASS; `preregistration_e15.json` | `bash MER_Full/pipeline_e15.sh` → `results_e15/{a..d}`, `results_e15/*.csv`, `checks.json` |
 | E16 | DONE (750/750 job, REPORT_ALL 12j) | `core/budget.py`, `experiments/e16.py`, `analyze_e16.py`; `tests/test_e16.py` ALL PASS; `preregistration_e16.json` | `bash MER_Full/pipeline_e16.sh` → `results_e16/{a,b}`, `results_e16/*.csv`, `checks.json` |
+| E17 | DONE (1050/1050 job, REPORT_ALL 12k) | `core/labelskew.py`, `experiments/e17.py`, `analyze_e17.py`; `tests/test_e17.py` ALL PASS; `preregistration_e17.json` | `bash MER_Full/pipeline_e17.sh` → `results_e17/{a,b}`, `results_e17/*.csv`, `checks.json` |
 
 #### Kết quả chính (chạy xong ngày 2026-12-18)
 
@@ -404,6 +407,12 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
   - Lock E15: ent hơn T0 tới −0,15 ở CREMA khi ít nhãn; thất bại ở MELD F B = 5 (+0,046). Không đổi phương pháp.
   - Yin (đã trộn Local) tốt hơn sel_ent ở B = 5: CREMA 0,610/0,698/0,578 so với 0,696/0,771/0,618.
   - E16b: tier low được lợi lớn; client đủ nhãn ở CREMA S1 bị hại +0,047 (Holm 0,0015).
+- **E17 (lệch nhãn có kiểm soát):**
+  - E17a: CREMA S1/S2 giữ K = 6→2 lớp mỗi actor, cùng số nhãn qua K (trung bình khoảng 19), test giữ 6 lớp. E17b: Dirichlet δ 10→0,1, budget 20 (CREMA) và 40 (MELD). Gain ngược dấu, dương là ứng viên tốt hơn.
+  - H1 (ctx_gain = raw_ns − base ở trạng thái mất kênh) bác theo chiều ngược: ctx_gain đã âm ở mức ít lệch (−0,003 đến −0,005) và giảm thêm −0,018/−0,019 ở CREMA S1 (K, δ), −0,015 ở S2 δ (Holm ≤ 0,023); S2 K và MELD không kết luận (MELD I miss_t giảm theo CI).
+  - H2 (fed_gain = Local − sel_ent): tăng theo Dirichlet ở CREMA (+0,084/+0,075, Holm 0,0006); không kết luận theo K (cao nhất ở K4, K2 cả hai sụp vì test có lớp chưa thấy); MELD F giảm −0,027 theo CI, MELD I không kết luận.
+  - H3: lock giữ ở CREMA (ent hơn T0 −0,03 đến −0,13, K2 chọn T0) và MELD I; thất bại ở MELD F δ = 1; 0,5; 0,3; 0,1 (tới +0,0116). Không đổi phương pháp.
+  - Yin tốt hơn sel_ent ở mọi mức (+0,016 đến +0,153, lớn nhất ở CREMA S1 δ0,1).
 
 #### Vấn đề phương pháp phát hiện khi triển khai
 
@@ -422,10 +431,11 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 12. **Validation chọn κ ngược với test** (E14d): Brier validation tăng đơn điệu theo κ, trong khi ở CREMA test giảm theo κ. Đây là thêm bằng chứng cho vấn đề 6; E15+ cần client dev hoặc inner-validation riêng.
 13. **Gate đánh giá trên quỹ đạo khác quỹ đạo thật:** độ tin cậy E14e tính trên `audit80`, nơi gate mở cao hơn nhiều so với trên quỹ đạo đã gate. Lỗi của gate là phụ thuộc đường đi, nên không đo được bằng audit offline một bước.
 14. **Validation 1–2 nhãn ở budget thấp** (E16): mọi lựa chọn theo validation (early stopping, α, h) gần như ngẫu nhiên ở B = 5–10; lỗi lock ở MELD F B = 5 là một ví dụ.
+15. **Lệch nhãn lẫn với khan hiếm nhãn** (E17): mọi mức lệch chỉ có khoảng 20 nhãn mỗi client, và ở chế độ này utility theo ngữ cảnh đã kém hơn tắt ngữ cảnh. Chưa có mức lệch nhãn với đủ nhãn, và chưa đo lại client nhiều nhãn bị hại trong quần thể trộn.
 
 #### Lệnh tiếp theo (chưa chạy; chờ người dùng giao)
 
-E17 — Label heterogeneity có kiểm soát (CREMA giữ 6→2 lớp mỗi actor; Dirichlet δ), dùng `sel_ent` làm phương pháp nền, `base` (T0) và Local làm đối chứng; thêm Yin vì E16 cho thấy Yin mạnh khi ít nhãn. Đo riêng rủi ro client nhiều nhãn bị hại (E16b, CREMA S1). Giữ cách chọn cross-client 2-fold cho mọi siêu tham số mới.
+E18 — Nhiễu modality. E18a (Gaussian noise trên feature đã chuẩn hoá, σ ∈ {0; 0,1; 0,25; 0,5; 1; 2}, một kênh mỗi lần) chạy được ngay trên CPU. E18b dùng gói embedding corruption G02 đã kiểm tra (`docs/COLAB_STATUS.md`, run g02_s42_v2; đã smoke). Dùng `sel_ent` làm phương pháp nền, `base`, raw_ns, Local và Yin làm đối chứng (E16–E17 cho thấy Yin mạnh và ngữ cảnh kênh yếu khi ít nhãn). Giữ cách chọn cross-client 2-fold cho mọi siêu tham số mới.
 
 ### Mẫu cập nhật sau mỗi E
 

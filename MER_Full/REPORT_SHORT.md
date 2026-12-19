@@ -1,6 +1,6 @@
 # Báo cáo rút gọn: chọn kênh và chọn bên gửi trong pFL đa phương thức
 
-Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E16). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
+Bản rút gọn của [`REPORT_ALL.md`](REPORT_ALL.md) (pilot, E04–E17). Đây là các thí nghiệm thăm dò, không đặt mục tiêu SOTA.
 
 Quy ước số liệu:
 - Thước đo là Brier (càng thấp càng tốt). Δ âm nghĩa là phương pháp đứng trước tốt hơn.
@@ -21,6 +21,7 @@ Quy ước số liệu:
 - **Gate nhận/từ chối cập nhật từ donor (E14) không giúp.** Sau khi trộn Local, mọi gate chỉ ngang "nhận luôn" ở CREMA và kém hơn 0,04–0,19 Brier ở MELD. Theo luật đăng ký trước, không gate nào được giữ.
 - **Nhiệt độ thích ứng theo entropy mục tiêu (E15) được giữ, nhưng lợi ích nhỏ.** CREMA giảm 0,002–0,008 Brier (chỉ S2 có ý nghĩa sau Holm), MELD giữ T cũ. Lợi ích chỉ có sau khi trộn Local.
 - **Khi ít nhãn (E16), liên kết giúp nhiều hơn ở CREMA, không ở MELD.** Với 5 nhãn mỗi client, phương pháp đã khoá tốt hơn Local 0,17–0,46 Brier ở CREMA, chủ yếu vì Local khi đó kém hơn cả dự đoán đều. Ở MELD lợi ích gần như không đổi theo budget. Yin tốt hơn phương pháp đã khoá khi ít nhãn.
+- **Khi nhãn lệch giữa các client (E17), chọn bên gửi theo ngữ cảnh kênh kém đi.** Với khoảng 20 nhãn mỗi client, tắt ngữ cảnh đã tốt hơn bật ngữ cảnh ở trạng thái mất kênh, và khoảng cách tăng 0,007–0,019 Brier khi lệch nhiều hơn ở CREMA. Lợi ích liên kết so với Local tăng khi lệch theo Dirichlet ở CREMA (+0,08), nhưng không tăng đều theo số lớp mỗi actor và giảm ở MELD F. Yin vẫn tốt hơn phương pháp đã khoá.
 
 ## 2. Thiết lập
 
@@ -90,6 +91,7 @@ Khi mất text trên MELD (F / I): `raw` + Local 0,721 / 0,738; Ours + Local 0,7
 | E14 | Gate nhận/từ chối cập nhật donor (U train, cross-fit, aggregate, LCB, hiệu chỉnh bias) | Kết quả âm. Utility train ở MELD lệch gần như thuần hằng số (share 0,99), nên thứ hạng donor vẫn đúng. Mọi gate sau trộn Local: CREMA ngang `always` (|Δ| ≤ 0,004, Harm giảm), MELD kém hơn 0,04–0,19 vì gate đóng dần trên chính quỹ đạo của nó. Không gate nào đạt luật đăng ký trước; giữ Raw + sample_shrink |
 | E15 | Nhiệt độ thích ứng: T cố định chọn lại, theo độ bất định, theo entropy mục tiêu, theo kênh, theo ngữ cảnh (chọn cross-client 2-fold) | Chỉ family entropy (ent) đạt luật đăng ký trước: CREMA S1/S2/S3 −0,003/−0,008/−0,002 (S2 Holm 0,046), mất video −0,011 đến −0,018; MELD chọn lại T0 (Δ = 0). Trước trộn, ent làm CREMA S2/S3 kém đi +0,024/+0,031. Giữ ent, `always` vẫn là đối chứng |
 | E16 | Khan hiếm nhãn: budget 5/10/20/40/full nhãn mỗi client (E16a) và quần thể trộn budget (E16b) | CREMA: gain sel_ent − Local ở 5 nhãn −0,46/−0,31/−0,17 so với +0,02/−0,01/−0,01 ở full (H1 Holm 0,001), nhưng Local ở 5–10 nhãn kém hơn dự đoán đều. MELD: gain phẳng theo budget (F khoảng −0,18; I nhỏ đi khi ít nhãn). ent hơn T0 tới −0,15 khi ít nhãn ở CREMA, nhưng kém +0,046 ở MELD F 5 nhãn. Yin tốt hơn sel_ent khi ít nhãn. E16b: client đủ nhãn ở CREMA S1 bị hại +0,047 |
+| E17 | Lệch nhãn có kiểm soát: giữ 6→2 lớp mỗi actor (E17a, CREMA) và Dirichlet δ 10→0,1 (E17b, CREMA và MELD), khoảng 20 nhãn mỗi client ở CREMA, 40 ở MELD | H1 bác theo chiều ngược: ctx_gain (raw_ns − base, dương là ngữ cảnh giúp) đã âm ở mức ít lệch và giảm thêm −0,018/−0,019 ở CREMA S1, −0,015 ở S2 Dirichlet (Holm ≤ 0,023). fed_gain (Local − sel_ent) tăng +0,084/+0,075 theo Dirichlet ở CREMA (Holm 0,0006), không đơn điệu theo K (cao nhất ở K4), giảm −0,027 ở MELD F. Lock E15 thất bại ở MELD F δ ≤ 1 (tới +0,012). Yin tốt hơn sel_ent ở mọi mức |
 
 ## 5. Thuật toán đề xuất (sau E12b)
 
