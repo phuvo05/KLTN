@@ -105,6 +105,23 @@ SHA-256 unchanged); tests 0 failed; CUDA Tesla T4. CREMA-D full: 59 shards × 16
 Local `MELD.Raw.tar.gz` SHA-256 `a56b4407d574195cbce470d86f9c9d72fcfea59b0e34502ecd4babee4a5c613e` (Drive copies only
 size-checked). Results, verification and hand-off: not yet available.
 
+## 2026-12-19 · stage 7: local check of the hand-off (role C) PASS
+
+- Downloaded `handoff/`, `manifests/`, `runs/` from Drive to `data/g02_handoff/` (zip 1.66 GB, not in Git). The
+  Colab runtime was deleted afterwards (no compute units in use).
+- `sha256sum -c` of `handoff/g02_s42_v2/checksums.sha256`: all 3191 shards OK.
+- `colab/verify.py --mode full` re-run locally against the local clean caches (`--set paths.*`, report in
+  `data/g02_handoff/local_verify/`): CREMA-D and MELD **VERIFIED, 0 problems**.
+- Smoke `python -m experiments.smoke_g02` (protocol v2, seed 0, 3 rounds, local + fedmsplit, CREMA S1 and MELD F;
+  log `data/g02_handoff/local_verify/smoke_g02.txt`): **0 failed**. `load_clean` equals `e06.load('emb')`; the
+  clean (no-op) overlay covers every test row (CREMA 2175, MELD dev+test 3712), leaves training rows untouched and
+  moves test predictions by at most 2.1e-5; with every noisy condition tried (CREMA a/awgn 10 and −5 dB, v/blur σ2;
+  MELD t/drop 0.2, a/awgn 10 dB, v/blur σ2) the validation predictions, clients and test labels are identical to
+  clean and states without the corrupted modality keep exactly the same test predictions.
+- Smoke Δ Brier (own state, 3 rounds, one seed: not results): CREMA a/awgn 10 dB +0.75, −5 dB +0.86, v/blur +0.10;
+  MELD t/drop +0.02, a/awgn +0.05, v/blur −0.002. The large CREMA audio shift is worth a look before E18b.
+- Next (role D, local CPU): E18b with the locked protocol; G02 package is cleared for use.
+
 ## 2026-12-19 · stage 6: G02 full COMPLETE and VERIFIED (run `g02_s42_v2`)
 
 - CREMA-D full: COMPLETE, 7440 samples, 59 shards × 16 conditions, 0 failures.
