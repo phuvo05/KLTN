@@ -105,6 +105,14 @@ SHA-256 unchanged); tests 0 failed; CUDA Tesla T4. CREMA-D full: 59 shards × 16
 Local `MELD.Raw.tar.gz` SHA-256 `a56b4407d574195cbce470d86f9c9d72fcfea59b0e34502ecd4babee4a5c613e` (Drive copies only
 size-checked). Results, verification and hand-off: not yet available.
 
+## 2026-12-19 · stage 5: full run resumed after a stop (real resume on a fresh runtime)
+
+The user stopped the runtime on 2026-12-18 during MELD audio. Fresh T4 runtime, same notebook, *Run all*: staging
+re-extracted raw media from Drive, index PASS again, tests 0 failed. CREMA-D full: **COMPLETE**, 0 shards recomputed
+(all 59 × 16 shards hash-checked, 7.0 min), 0 failures. MELD full (107 shards, 21 conditions): audio shards 0–101
+kept, extraction resumed at `part_00102`. Remaining: MELD audio tail, text, video (decode-bound, roughly 2 h), then
+verification and hand-off. Results: not yet verified.
+
 ## 2026-12-18 · G01: IEMOCAP mirror downloaded locally (audio + text only)
 
 On the user's request, `AbstractTTS/IEMOCAP` (Hugging Face, unofficial mirror, revision `9f1696a1…`) was downloaded to
