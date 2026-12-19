@@ -27,7 +27,7 @@ def audio(path):
 
 
 def hand(path):
-    """Identical to MER_PFLlib_Pilot/Pilot/prepare.py::features."""
+    """Identical to archive/MER_PFLlib_Pilot/Pilot/prepare.py::features."""
     wav = audio(path)
     vid = np.frombuffer(decode(path, '-an', '-vf', 'fps=10,scale=32:32', '-pix_fmt', 'gray', '-f', 'rawvideo'),
                         np.uint8).reshape(-1, 32, 32) / 255.

@@ -1,4 +1,4 @@
-"""Smoke test of the G02 hand-off on the local CPU (role C in COLAB_GPU_PLAN.md section 4), one seed, few rounds.
+"""Smoke test of the G02 hand-off on the local CPU (role C in docs/COLAB_GPU_PLAN.md section 4), one seed, few rounds.
 
 For CREMA-D S1 and MELD F, with protocol v2 (e11.get = protocol.get_v2, as in E13):
   1. load_clean equals the loader the experiments use (CREMA-D: e06.load('emb'); MELD: meld_emb.npz);

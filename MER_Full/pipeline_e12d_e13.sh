@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E12d -> E12e -> E12f -> E13 (EXPERIMENT_PLAN sprint 1 + E13). Every runner resumes: re-running skips finished
+# E12d -> E12e -> E12f -> E13 (docs/EXPERIMENT_PLAN.md sprint 1 + E13). Every runner resumes: re-running skips finished
 # jobs whose config hash matches. E12e, E12f and E13 take the softmax T chosen on validation in E12d.
 set -euo pipefail
 if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi

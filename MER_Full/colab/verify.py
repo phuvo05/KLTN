@@ -1,4 +1,4 @@
-"""G02 verification and hand-off export (role C of COLAB_GPU_PLAN.md).
+"""G02 verification and hand-off export (role C of docs/COLAB_GPU_PLAN.md).
 
 Checks for every condition of the mode: complete manifest, SHA-256 of every shard, 100% of the cohort IDs in order and
 without duplicates, clean_row agreeing with the index, shape and dtype, NaN/Inf, invalid rows, achieved severity

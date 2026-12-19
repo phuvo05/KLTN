@@ -1,4 +1,4 @@
-"""Paired statistics for client-level contrasts (EXPERIMENT_PLAN section 8).
+"""Paired statistics for client-level contrasts (docs/EXPERIMENT_PLAN.md section 8).
 
 delta: one value per client (seed-averaged within client beforehand), Δ = candidate - reference (negative = better).
 clusters: one label per client (MELD speaker), resampled / sign-flipped as a unit; None = every client its own cluster.

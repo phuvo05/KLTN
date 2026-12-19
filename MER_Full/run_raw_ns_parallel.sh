@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Parallel version of KLTN_raw_ns_patch/run_raw_ns.sh: same fresh output folder, same T grids, raw and raw_ns,
+# Parallel version of archive/KLTN_raw_ns_patch/run_raw_ns.sh: same fresh output folder, same T grids, raw and raw_ns,
 # 5 seeds, 50 rounds, but one process per (scenario, variant, T), at most 8 at once. Run from MER_Full in WSL.
 set -euo pipefail
 if [ -f ~/kltn-venv/bin/activate ]; then source ~/kltn-venv/bin/activate; fi  # WSL venv; Colab uses system python

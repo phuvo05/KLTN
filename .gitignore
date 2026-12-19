@@ -1,6 +1,6 @@
 # Data and third-party papers (not redistributable / too large)
 data/
-docs/
+docs/papers/
 # Binary features, pickled predictions, caches, logs
 *.npz
 *.pkl
@@ -13,8 +13,8 @@ MER_Full/results/*/donors.csv
 MER_Full/results_e11/curves_*.csv
 MER_Full/results_e12/curves_*.csv
 MER_Full/raw_ns_check.*/
-KLTN_raw_ns_patch/
-# E12d+ runners: per-job pickles, smoke runs and per-client tables stay local (EXPERIMENT_PLAN section 8)
+archive/KLTN_raw_ns_patch/
+# E12d+ runners: per-job pickles, smoke runs and per-client tables stay local (docs/EXPERIMENT_PLAN.md section 8)
 MER_Full/results_e1[2-9]*/smoke*/
 MER_Full/results_e1[2-9]*/*/jobs/
 MER_Full/results_e1[2-9]*/*/per_client.csv

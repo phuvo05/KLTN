@@ -1,6 +1,6 @@
 # G00/G02 · Input corruption before the frozen encoders (Colab GPU)
 
-Code for jobs G00 and G02 of `COLAB_GPU_PLAN.md`. FL experiments stay on the local CPU; this directory only produces
+Code for jobs G00 and G02 of `docs/COLAB_GPU_PLAN.md`. FL experiments stay on the local CPU; this directory only produces
 corrupted embeddings that the local adapter overlays on the clean caches. The clean caches
 (`crema_full_emb.npz`, `meld_emb.npz`) are read, never written.
 

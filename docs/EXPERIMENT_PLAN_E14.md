@@ -1,6 +1,6 @@
 # Kế hoạch thực nghiệm MER trong Personalized Federated Learning
 
-**Bản bàn giao ngày 18/12/2026** · Đích trong repo là `EXPERIMENT_PLAN.md` tại thư mục gốc [phuvo05/KLTN](https://github.com/phuvo05/KLTN). Kế thừa [kế hoạch ở commit 4438531](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/EXPERIMENT_PLAN.md) và [báo cáo E13](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/MER_Full/REPORT_ALL.md). Chạy code từ `MER_Full/`. Nếu HEAD mới hơn, giữ mọi cập nhật mới và hợp nhất các thay đổi thay vì thay thế mù.
+**Bản bàn giao ngày 18/12/2026** · Đích trong repo là `docs/EXPERIMENT_PLAN.md` của [phuvo05/KLTN](https://github.com/phuvo05/KLTN). Kế thừa [kế hoạch ở commit 4438531](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/EXPERIMENT_PLAN.md) và [báo cáo E13](https://github.com/phuvo05/KLTN/blob/44385317cb7fd897192f19e3f95c4e9bea9a7652/MER_Full/REPORT_ALL.md). Chạy code từ `MER_Full/`. Nếu HEAD mới hơn, giữ mọi cập nhật mới và hợp nhất các thay đổi thay vì thay thế mù.
 
 **Lệnh giao việc mặc định** — Đọc mục 1, 2, E14a–E14e và mục 8. Bắt đầu E14a trên protocol v2. Triển khai, kiểm thử, chạy trên dữ liệu sẵn có, phân tích và cập nhật báo cáo cho từng stage. Chỉ chạy lại E12d–E13 khi cần đối chứng cụ thể. Kết thúc sprint sau E14e với quyết định có nên giữ gate và lệnh tiếp theo. E15–E26 là roadmap tiếp theo trừ khi được giao rõ.
 
@@ -12,10 +12,9 @@ Hoàn thành một thí nghiệm từ code đến kiểm thử, phân tích và 
 |---|---|---|
 | Đã xong | E12d → E12e → E12f | Xác định đối chứng, donor pool, cách đo utility và các điểm gây nhiễu |
 | Đã xong | Protocol v2 → E13 | Chia dữ liệu đúng, chạy lại baseline chính, kiểm tra prediction cache |
-| Đã xong | E14a → E14b → E14c → E14d → E14e (DONE 2026-12-18, kết quả âm: không giữ gate) | Kiểm chứng bias, gate theo donor, gate theo aggregate, hiệu chỉnh và chi phí |
-| Đã xong | E15 (DONE 2026-12-19, giữ ent: T theo entropy mục tiêu, lợi ích nhỏ, chỉ ở CREMA) | Đánh giá nhiệt độ riêng sau khi khóa phương án E14 |
-| Đã xong | E16 (DONE 2026-12-19, H1 đạt ở CREMA, không ở MELD; Yin tốt hơn khi ít nhãn) | Đo ảnh hưởng của ít nhãn |
-| Tiếp theo | E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
+| Hiện tại | E14a → E14b → E14c → E14d → E14e | Kiểm chứng bias, gate theo donor, gate theo aggregate, hiệu chỉnh và chi phí |
+| Tiếp theo | E15 | Đánh giá nhiệt độ riêng sau khi khóa phương án E14 |
+| 4 | E16 → E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
 | 5 | E20 → E21 → E22 → E23 | Đánh giá participation, chi phí, client mới và forgetting |
 | 6 | E24 → E25 → E26 | So sánh baseline, ablation cuối và kiểm chứng trên dữ liệu mới |
 
@@ -242,11 +241,11 @@ Giữ cùng trọng số `w = softmax(U_train/T)` cho các nhánh chính. Chỉ 
 
 #### Điều kiện bàn giao E14
 
-- [x] Đã sửa mô tả sign-flip trong báo cáo và bổ sung exact test. Không ghi đè kết quả Monte Carlo cũ.
-- [x] Có test tái lập always, never, kiểm tra fold, EMA, mask, pool rỗng, sample ID và resume.
-- [x] Có bảng paired Δ Brier, NTR và Harm so với Raw, Local và FedMSplit trên cùng cohort. Ghi cả n client và n speaker.
-- [x] Có kết luận riêng cho lợi ích chọn donor, lợi ích gate và lợi ích mixing. Các thay đổi chọn sau khi xem test được đánh dấu exploratory.
-- [x] Cập nhật báo cáo, nhật ký và lệnh chạy tiếp. Hoàn tất E14a–e trước khi mở rộng E15 nếu người dùng chỉ giao sprint E14.
+- [ ] Đã sửa mô tả sign-flip trong báo cáo và bổ sung exact test. Không ghi đè kết quả Monte Carlo cũ.
+- [ ] Có test tái lập always, never, kiểm tra fold, EMA, mask, pool rỗng, sample ID và resume.
+- [ ] Có bảng paired Δ Brier, NTR và Harm so với Raw, Local và FedMSplit trên cùng cohort. Ghi cả n client và n speaker.
+- [ ] Có kết luận riêng cho lợi ích chọn donor, lợi ích gate và lợi ích mixing. Các thay đổi chọn sau khi xem test được đánh dấu exploratory.
+- [ ] Cập nhật báo cáo, nhật ký và lệnh chạy tiếp. Hoàn tất E14a–e trước khi mở rộng E15 nếu người dùng chỉ giao sprint E14.
 
 ### E15 — Adaptive temperature
 
@@ -348,21 +347,19 @@ Không commit raw data, prediction từng người, checkpoint lớn, đường 
 - [ ] Xác nhận đủ job dự kiến, không duplicate, xác suất hợp lệ, split không giao nhau. Nếu chưa đủ, chỉ đánh dấu partial.
 - [ ] Kiểm tra độc lập ít nhất một phép tính Brier và một contrast từ prediction hoặc paired rows.
 - [ ] Bảng chính có baseline, n, Δ, CI, p hiệu chỉnh, chi phí và kết quả bất lợi. Tách validation khỏi test.
-- [ ] Cập nhật `MER_Full/REPORT_ALL.md`, `MER_Full/REPORT_SHORT.md`, `EXPERIMENT_PLAN.md` ở gốc repo và bảng lệnh chạy lại. Giữ nội dung lịch sử, tránh trùng số mục 13–14 đang dùng cho giới hạn và tái lập. Có thể chuyển hai mục đó sang phụ lục và sửa liên kết nội bộ.
+- [ ] Cập nhật `MER_Full/REPORT_ALL.md`, `MER_Full/REPORT_SHORT.md`, `docs/EXPERIMENT_PLAN.md` và bảng lệnh chạy lại. Giữ nội dung lịch sử, tránh trùng số mục 13–14 đang dùng cho giới hạn và tái lập. Có thể chuyển hai mục đó sang phụ lục và sửa liên kết nội bộ.
 - [ ] Ghi trạng thái phiên trong bảng dưới, đường dẫn kết quả và lệnh tiếp tục. Chỉ dùng DONE khi có kết quả thật đã kiểm tra. Test kỹ thuật pass vẫn hợp lệ khi giả thuyết nghiên cứu bị bác bỏ.
 
 ### Nhật ký để agent tiếp quản
 
 | Hạng mục | Trạng thái | Việc tiếp theo |
 |---|---|---|
-| E14a | DONE (50/50 job) | Bias decomposition, rank agreement; `results_e14/a` |
-| E14b | DONE (150/150) | always ≡ e13_raw, never ≡ Local; `results_e14/b` |
-| E14c | DONE (75/75) | `results_e14/c` |
-| E14d | DONE (200/200) | κ chọn = 0 ở cả 10 lượt; `results_e14/d` |
-| E14e | DONE (phân tích) | Không gate nào đạt luật đăng ký trước; `results_e14/e/decision_rule.csv` |
-| E15 | DONE (695/695 job) | Giữ ent; `results_e15/decision.csv` |
-| E16 | DONE (600 + 150 job) | H1 đạt ở CREMA; `results_e16/hypothesis.csv` |
-| E17–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
+| E14a | TODO | So khớp donor snapshot, thêm exact test, chạy smoke S1 và I |
+| E14b | TODO | Kiểm thử always/never, so nguồn chấm gate |
+| E14c | TODO | Chấm hành động sau EMA bằng outer folds |
+| E14d | TODO | Đo hiệu chỉnh bằng 1, 3, 5 donor mốc |
+| E14e | TODO | Đối chiếu độ tin cậy, chi phí, quyết định giữ gate |
+| E15–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
 
 #### Trạng thái hiện tại
 
@@ -375,9 +372,6 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 | E12e | DONE (320/320 job, REPORT_ALL 12e) | `experiments/e12e_factorial.py`, `analyze_e12e.py`; `tests/test_e12e.py` 15/15 PASS | `results_e12e/full`, 320 job; S1 và F chạy 8 cấu hình, 8 cấu hình còn lại là alias vì full ≡ block |
 | E12f | DONE (125/125 job, REPORT_ALL 12f) | `experiments/e12f_crossfit.py`, `analyze_e12f.py`; `tests/test_e12f.py` 12/12 PASS | `results_e12f/full`, 125 job |
 | v2 và E13 | DONE (175/175 job, REPORT_ALL 12g) | `core/protocol.py`, `experiments/e13_mixing.py`, `analyze_e13.py`, `core/mixing.py`; `tests/test_e13.py` 16/16 PASS | `results_e13/base` (175 job), `results_e13/mix` |
-| E14a–e | DONE (475/475 job, REPORT_ALL 12h) | `core/gating.py`, `experiments/e14.py` (commit `9cd6b21`), `analyze_e14.py`, `core/stats.py` (exact sign-flip); `tests/test_e14.py`, `tests/test_stats.py` PASS; `preregistration_e14.json` | `bash MER_Full/pipeline_e14.sh` → `results_e14/{a..e}`, `results_e14/checks.json`; p exact cho E12d–E13: `results_exact/` |
-| E15 | DONE (695/695 job, REPORT_ALL 12i) | `core/temperature.py`, `experiments/e15.py`, `analyze_e15.py`; `tests/test_e15.py` PASS; `preregistration_e15.json` | `bash MER_Full/pipeline_e15.sh` → `results_e15/{a..d}`, `results_e15/*.csv`, `checks.json` |
-| E16 | DONE (750/750 job, REPORT_ALL 12j) | `core/budget.py`, `experiments/e16.py`, `analyze_e16.py`; `tests/test_e16.py` ALL PASS; `preregistration_e16.json` | `bash MER_Full/pipeline_e16.sh` → `results_e16/{a,b}`, `results_e16/*.csv`, `checks.json` |
 
 #### Kết quả chính (chạy xong ngày 2026-12-18)
 
@@ -385,25 +379,6 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 - **E12e:** context có lợi trung bình trên cả ba kịch bản CREMA khi mất video; pool block tốt hơn full; self và weighting tương tác mạnh. Giữ cấu hình `raw`.
 - **E12f:** U `train` lệch âm, nhưng thứ hạng donor giữ được nên kết quả cuối ngang crossfit5. Quy tắc chọn trên validation chọn holdout, trong khi holdout kém nhất trên test.
 - **E13:** v2 đổi Brier không quá 0,004. Ridge không tốt hơn α_s; ridge_state kém hơn có ý nghĩa.
-- **E14 (kết quả âm):**
-  - Utility train ở MELD lệch gần như thuần hằng số (b(cf2 − train) ≈ +0,15, share 0,99, Spearman 0,9). Ở CREMA, phần dư lớn và b đổi dấu theo quỹ đạo.
-  - Sau trộn Local, mọi gate (train, cf2, cf5, previous, agg_block/joint, best_oof, corr_k, LCB) chỉ ngang `always` ở CREMA: |Δ| ≤ 0,004, Harm giảm.
-  - Ở MELD, mọi gate kém hơn +0,05 đến +0,19 Brier. Nguyên nhân là gate đóng dần trên chính quỹ đạo của nó: cf2 mở 87% ở round 1, còn 29% ở round 26–50.
-  - κ chọn trên validation là 0 ở cả 10 lượt, ngược với test ở CREMA.
-  - Theo luật đăng ký trước, không giữ gate; E15–E19 dùng Raw + sample_shrink (`always`).
-- **E15 (kết quả dương nhỏ):**
-  - base (T0) khớp bit-for-bit với E14 `always`. Chọn cấu hình bằng cross-client 2-fold (CREMA 46/45, MELD 25/25 client).
-  - Chỉ family ent (entropy mục tiêu h) đạt luật: validation tốt hơn 3/5 kịch bản, test ≤ −0,002 ở 3/5, không kịch bản nào tệ hơn. CREMA S1/S2/S3: −0,0032/−0,0076/−0,0022 (S2 Holm 0,046); MELD chọn lại T0 nên Δ = 0.
-  - unc và mod tốt hơn trên validation ở 5/5 nhưng test chỉ giảm 0,001–0,004. T_glob giảm S1 −0,0096 (Holm 0,042) nhưng validation chấm kém hơn base ở S1.
-  - Lợi ích chỉ có sau trộn Local: trước trộn, ent kém hơn base ở CREMA S2/S3 (+0,024/+0,031). Khi mất video ở CREMA, ent giảm 0,011–0,018 (Holm 0,0066).
-  - Từ E16, phương pháp là Raw + sample_shrink + T theo ent; `always` (T0) giữ làm đối chứng.
-- **E16 (khan hiếm nhãn):**
-  - Budget B nhãn mỗi client (fit + validation), tập lồng nhau, test không đổi; kiểm thử xác nhận nhãn ngoài budget không ảnh hưởng output.
-  - H1 (gain sel_ent − Local lớn hơn ở 5 và 10 nhãn so với full) đạt ở CREMA S1/S2/S3: hiệu −0,48/−0,29/−0,16 ở 5 nhãn (Holm 0,001). Nhưng Local ở 5 nhãn có Brier 1,155/1,077/0,788, nên phần lớn lợi ích là do Local sụp đổ.
-  - MELD: gain gần như phẳng theo budget; MELD I theo chiều ngược (+0,022/+0,050, CI không chứa 0, không có ý nghĩa sau Holm vì 6 cụm).
-  - Lock E15: ent hơn T0 tới −0,15 ở CREMA khi ít nhãn; thất bại ở MELD F B = 5 (+0,046). Không đổi phương pháp.
-  - Yin (đã trộn Local) tốt hơn sel_ent ở B = 5: CREMA 0,610/0,698/0,578 so với 0,696/0,771/0,618.
-  - E16b: tier low được lợi lớn; client đủ nhãn ở CREMA S1 bị hại +0,047 (Holm 0,0015).
 
 #### Vấn đề phương pháp phát hiện khi triển khai
 
@@ -415,17 +390,6 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 6. **Validation bị dùng hai lần** (dừng sớm, rồi chọn phương án). Ở E12f, quy tắc chọn trên validation chọn holdout ở cả 5 ô dù holdout kém nhất trên test. Winner’s curse do chọn checkpoint nhiễu là một giả thuyết cần kiểm tra. Các E sau cần inner-validation hoặc client dev riêng.
 7. **Ở E12d, lưới T chạm biên.** Ở CREMA S2/S3, T = 0 tốt nhất trên validation, nhưng quy tắc buộc chọn T hữu hạn dương nhỏ nhất (0,0003).
 8. **Thêm chính client vào pool là trộn Local ngầm** (E12e). Vì U của `train` lệch âm, chính client (U = 0) nhận 35% trọng số ở MELD F và 70% ở CREMA S2/S3.
-
-9. **Cross-fit ở CREMA lẫn số bước SGD** (E14a). Batch 32 trên n ≈ 23–46 làm fit phụ cf2/cf5 chạy ít batch hơn fit chính, nên chênh lệch cf − train lẫn hiệu ứng tối ưu. Ở S3 (mọi fit 1 batch), b nhất quán giữa hai quỹ đạo. Nếu dùng lại cross-fit, cần cố định số bước tối ưu thay vì số epoch.
-10. **Ngữ cảnh một khối kênh** cho share_common = 1 và phần dư = 0 theo cấu trúc; phải tách single và multi khi báo cáo bias decomposition.
-11. **Tập fresh ở CREMA chỉ 4–9 mẫu mỗi client**, nên độ tin cậy gate đo bằng fresh rất nhiễu (S3: trung vị 4 mẫu).
-12. **Validation chọn κ ngược với test** (E14d): Brier validation tăng đơn điệu theo κ, trong khi ở CREMA test giảm theo κ. Đây là thêm bằng chứng cho vấn đề 6; E15+ cần client dev hoặc inner-validation riêng.
-13. **Gate đánh giá trên quỹ đạo khác quỹ đạo thật:** độ tin cậy E14e tính trên `audit80`, nơi gate mở cao hơn nhiều so với trên quỹ đạo đã gate. Lỗi của gate là phụ thuộc đường đi, nên không đo được bằng audit offline một bước.
-14. **Validation 1–2 nhãn ở budget thấp** (E16): mọi lựa chọn theo validation (early stopping, α, h) gần như ngẫu nhiên ở B = 5–10; lỗi lock ở MELD F B = 5 là một ví dụ.
-
-#### Lệnh tiếp theo (chưa chạy; chờ người dùng giao)
-
-E17 — Label heterogeneity có kiểm soát (CREMA giữ 6→2 lớp mỗi actor; Dirichlet δ), dùng `sel_ent` làm phương pháp nền, `base` (T0) và Local làm đối chứng; thêm Yin vì E16 cho thấy Yin mạnh khi ít nhãn. Đo riêng rủi ro client nhiều nhãn bị hại (E16b, CREMA S1). Giữ cách chọn cross-client 2-fold cho mọi siêu tham số mới.
 
 ### Mẫu cập nhật sau mỗi E
 

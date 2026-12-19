@@ -1,6 +1,6 @@
 # COLAB_STATUS · G00 / G02 (E18b input corruption)
 
-Status values: TODO, READY_TO_RUN, PILOT_PASS, PARTIAL, BLOCKED, VERIFIED. Plan: `COLAB_GPU_PLAN.md`. Code: `MER_Full/colab/`.
+Status values: TODO, READY_TO_RUN, PILOT_PASS, PARTIAL, BLOCKED, VERIFIED. Plan: `docs/COLAB_GPU_PLAN.md`. Code: `MER_Full/colab/`.
 Extraction succeeding says nothing about robustness: no E18b result exists yet (FL runs stay on the local CPU).
 
 | Job | Status | Note |

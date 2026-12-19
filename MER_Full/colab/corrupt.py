@@ -1,4 +1,4 @@
-"""G02 input corruptions applied to raw signals before the frozen encoders (COLAB_GPU_PLAN.md section 3).
+"""G02 input corruptions applied to raw signals before the frozen encoders (docs/COLAB_GPU_PLAN.md section 3).
 
 Every corruption draws its randomness from a private generator seeded by SHA-256 of
 (dataset, sample_id, corruption kind, noise seed). The severity is NOT part of the seed, so the same noise vector,

@@ -1,4 +1,4 @@
-"""Loading job outputs written by the experiments/ runners, with the checks of EXPERIMENT_PLAN section 8."""
+"""Loading job outputs written by the experiments/ runners, with the checks of docs/EXPERIMENT_PLAN.md section 8."""
 import json
 from collections import defaultdict
 from pathlib import Path

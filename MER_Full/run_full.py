@@ -1,6 +1,6 @@
 """E04/E05: the pilot protocol on the full CREMA-D (91 actors, 6 classes).
 
-Same federated training as MER_PFLlib_Pilot/Pilot/run.py (PFLlib clientAVG + Server, linear head per
+Same federated training as archive/MER_PFLlib_Pilot/Pilot/run.py (PFLlib clientAVG + Server, linear head per
 channel, modality dropout 15/15/70, SGD lr 0.035, batch 32, 2 local epochs, 20 rounds). Changes:
   * 91 actors split into 5 folds by a fixed permutation (seed 2026); each fold holds out ~18 receivers,
     the other ~73 actors are sources.

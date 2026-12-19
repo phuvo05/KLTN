@@ -4,7 +4,7 @@ The clean cache is read, never written. apply_overlay() returns a NEW dict d (sa
 npz) in which the rows of the requested split that the condition covers carry the corrupted feature. It is meant to be
 applied after the split is fixed and before any feature statistics are fitted: with split='test' only protocol test rows
 change (CREMA-D: test phrases at level XX; MELD: dev+test), so protocol v2 fits exactly the same mean/std on clean
-fitting rows and applies them to the noisy test rows, as COLAB_GPU_PLAN.md section 4 requires.
+fitting rows and applies them to the noisy test rows, as docs/COLAB_GPU_PLAN.md section 4 requires.
 
     d = load_corruption.load_clean('crema')
     d2, rep = load_corruption.apply_overlay('crema', d, RUN_DIR, 'a', 'awgn', 10, samples_csv=CSV)
