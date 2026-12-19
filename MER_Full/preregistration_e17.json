@@ -1,0 +1,42 @@
+{
+ "experiment": "E17 controlled label heterogeneity",
+ "written": "2026-12-19, before any full E17 run (smoke runs only: 1 seed, 2-3 rounds)",
+ "protocol": "v2, 5 seeds, 50 rounds, E12 EMA beta 0.7, Raw weights, no gate; T0 locked from E12d (CREMA S1 0.001, S2 0.0003, MELD F/I 0.03). Clients, modality masks, test sets and the unsupervised feature standardisation are the v2 ones at every level; only which labelled training samples a client holds changes.",
+ "stage_a": {
+  "data": "CREMA-D S1 and S2 masks (S2 mixes AV/A/V clients like the old S3, but the old S3 also restricted the TEST classes; here the test keeps all 6 classes).",
+  "levels": "K in {6, 5, 4, 3, 2} training classes per actor.",
+  "classes": "per seed, default_rng(5000 + seed), clients in sorted id order: a permutation pi of the 6 classes; C_K = first K of pi (nested C_2 c C_3 c ... c C_6). A permutation is redrawn (same stream, at most 1000 times) until C_2 holds >= 2 fitting and >= 1 validation samples of the client; redraws are logged.",
+  "budget": "constant across K per client: n_fit = |v2 fitting samples with label in C_2|, n_val = |v2 validation samples with label in C_2|. Level K takes the first n_fit fitting and n_val validation samples, in v2 order, whose label is in C_K. So K = 2 uses exactly C_2 data and every level uses the same number of labels per client (about 19 on average)."
+ },
+ "stage_b": {
+  "data": "CREMA-D S1, S2 and MELD F, I.",
+  "levels": "Dirichlet delta in {10, 1, 0.5, 0.3, 0.1}.",
+  "budget": "B = 20 labelled samples per client on CREMA, 40 on MELD (fit + validation; validation nv = min(nv_full, max(1, round(0.2 B))), 0 for a client without test such as MELD '_rest'; fit nf = min(n_fit_full, B - nv)). Applies to every client including '_rest'.",
+  "sampling": "per seed, default_rng(6000 + seed), clients in v2 order: class proportions p = g / sum(g), g_k ~ Gamma(delta) (one-hot at a random class if every g underflows). nf fitting draws, then nv validation draws, each: a class from p restricted to classes with samples left in that pool (renormalised), then the next unused sample of that class in v2 order. No sample is duplicated or moved between clients or between fit and val; when a class runs out the realised distribution differs from p and is reported."
+ },
+ "methods": "local, fedmsplit, yin (e11.run); base = Raw at T0 (= E14 always = E15 fixed_T<T0>); raw_ns = base with own-state utilities for every state (context off, = E12d/E13 raw_ns; tested bit for bit); ent_h0.25, ent_h0.5 (E15 policy). Locked method sel_ent: per (scenario, level) and target fold, h in {base, ent_h0.25, ent_h0.5} minimising the other fold's seed-averaged own mixed validation Brier (E15 folds; ties -> base). FedAvg and Ours are not run.",
+ "jobs": "stage a 2 scenarios x 5 K x 7 methods x 5 seeds = 350; stage b 4 x 5 x 7 x 5 = 700",
+ "outcome": "test Brier at the validation-early-stopped checkpoint after sample_shrink mixing with the Local run of the SAME level (unmixed secondary, _U). Sign convention of E17 (plan section 8): gains are reference minus candidate, POSITIVE = candidate better.",
+ "gains": {
+  "ctx_gain": "Brier(raw_ns) - Brier(base) in missing-modality states (CREMA miss_v; MELD miss_a, miss_t, miss_v, only_t, each a cell; own is identical by construction).",
+  "fed_gain": "Brier(local) - Brier(sel_ent), own state.",
+  "yin_gap": "Brier(sel_ent) - Brier(yin), own state (positive = Yin better)."
+ },
+ "tests_holm": {
+  "E17_ctx": "ctx_gain per level and missing cell (descriptive families E17a_ctx, E17b_ctx)",
+  "E17_ctx_diff (primary H1)": "per client ctx_gain(most heterogeneous) - ctx_gain(least): K=2 minus K=6 (CREMA S1, S2 miss_v) and delta=0.1 minus delta=10 (CREMA S1, S2 miss_v; MELD F, I per missing cell)",
+  "E17_fed_diff (H2)": "per client fed_gain(most heterogeneous) - fed_gain(least), same pairs, own state",
+  "E17_fed": "fed_gain per level (sel_ent vs local), own",
+  "E17_ent": "sel_ent - base per level (lock check), own",
+  "REF": "base, raw_ns, fedmsplit, yin vs local per level (descriptive)"
+ },
+ "statistics": "paired client deltas (seeds averaged per client); bootstrap CI; sign-flip p clustered by speaker on MELD (exact for G <= 12), Monte Carlo B = 10000 otherwise; Holm within family.",
+ "hypotheses": {
+  "H1 heterogeneity raises the context gain (old S3 hypothesis)": "in a scenario and missing cell: ctx_gain(most) - ctx_gain(least) >= +0.005 with Holm p < 0.05 (CREMA). Reverse <= -0.005 = lowers. Otherwise inconclusive. MELD: effect size and CI only (6 clusters).",
+  "H2 heterogeneity changes the federated gain": "fed_gain(most) - fed_gain(least) >= +0.01 = heterogeneity raises the gain of sel_ent over Local; <= -0.01 = lowers; otherwise inconclusive (CREMA Holm; MELD CI only).",
+  "H3 lock": "sel_ent - base > +0.002 at a level is a lock failure at that level; reported, no method change in E17.",
+  "descriptive": "Yin vs sel_ent per level; within stage b, rank correlation across clients between realised label entropy / JSD and fed_gain; NTR and Harm per level."
+ },
+ "outputs": "heterogeneity.csv (per level: mean normalised label entropy, JSD (base 2) to the fixed reference = pooled v2 fit+val label distribution of the scenario and seed, class coverage, n labels, ctx_gain and fed_gain with CI), outcome.csv, selection.csv, contrasts.csv, hypothesis.csv, labels.csv (per client and level), checks.json",
+ "caveat": "development data; budgets are small (about 19-20 labels on CREMA, 40 on MELD), so absolute Brier is close to the E16 B = 20 / 40 curve; at K = 2 every client sees 2 of 6 test classes during training, so Local is expected to be poor on the other 4."
+}
