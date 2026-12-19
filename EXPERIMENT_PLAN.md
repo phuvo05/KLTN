@@ -14,7 +14,8 @@ Hoàn thành một thí nghiệm từ code đến kiểm thử, phân tích và 
 | Đã xong | Protocol v2 → E13 | Chia dữ liệu đúng, chạy lại baseline chính, kiểm tra prediction cache |
 | Đã xong | E14a → E14b → E14c → E14d → E14e (DONE 2026-12-18, kết quả âm: không giữ gate) | Kiểm chứng bias, gate theo donor, gate theo aggregate, hiệu chỉnh và chi phí |
 | Đã xong | E15 (DONE 2026-12-19, giữ ent: T theo entropy mục tiêu, lợi ích nhỏ, chỉ ở CREMA) | Đánh giá nhiệt độ riêng sau khi khóa phương án E14 |
-| Tiếp theo | E16 → E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
+| Đã xong | E16 (DONE 2026-12-19, H1 đạt ở CREMA, không ở MELD; Yin tốt hơn khi ít nhãn) | Đo ảnh hưởng của ít nhãn |
+| Tiếp theo | E17 → E18 → E19 | Đo riêng ảnh hưởng của ít nhãn, lệch nhãn, nhiễu và mất kênh |
 | 5 | E20 → E21 → E22 → E23 | Đánh giá participation, chi phí, client mới và forgetting |
 | 6 | E24 → E25 → E26 | So sánh baseline, ablation cuối và kiểm chứng trên dữ liệu mới |
 
@@ -360,7 +361,8 @@ Không commit raw data, prediction từng người, checkpoint lớn, đường 
 | E14d | DONE (200/200) | κ chọn = 0 ở cả 10 lượt; `results_e14/d` |
 | E14e | DONE (phân tích) | Không gate nào đạt luật đăng ký trước; `results_e14/e/decision_rule.csv` |
 | E15 | DONE (695/695 job) | Giữ ent; `results_e15/decision.csv` |
-| E16–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
+| E16 | DONE (600 + 150 job) | H1 đạt ở CREMA; `results_e16/hypothesis.csv` |
+| E17–E26 | BACKLOG | Giữ kế hoạch từng E trong mục 4–7 |
 
 #### Trạng thái hiện tại
 
@@ -375,6 +377,7 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 | v2 và E13 | DONE (175/175 job, REPORT_ALL 12g) | `core/protocol.py`, `experiments/e13_mixing.py`, `analyze_e13.py`, `core/mixing.py`; `tests/test_e13.py` 16/16 PASS | `results_e13/base` (175 job), `results_e13/mix` |
 | E14a–e | DONE (475/475 job, REPORT_ALL 12h) | `core/gating.py`, `experiments/e14.py` (commit `9cd6b21`), `analyze_e14.py`, `core/stats.py` (exact sign-flip); `tests/test_e14.py`, `tests/test_stats.py` PASS; `preregistration_e14.json` | `bash MER_Full/pipeline_e14.sh` → `results_e14/{a..e}`, `results_e14/checks.json`; p exact cho E12d–E13: `results_exact/` |
 | E15 | DONE (695/695 job, REPORT_ALL 12i) | `core/temperature.py`, `experiments/e15.py`, `analyze_e15.py`; `tests/test_e15.py` PASS; `preregistration_e15.json` | `bash MER_Full/pipeline_e15.sh` → `results_e15/{a..d}`, `results_e15/*.csv`, `checks.json` |
+| E16 | DONE (750/750 job, REPORT_ALL 12j) | `core/budget.py`, `experiments/e16.py`, `analyze_e16.py`; `tests/test_e16.py` ALL PASS; `preregistration_e16.json` | `bash MER_Full/pipeline_e16.sh` → `results_e16/{a,b}`, `results_e16/*.csv`, `checks.json` |
 
 #### Kết quả chính (chạy xong ngày 2026-12-18)
 
@@ -394,6 +397,13 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
   - unc và mod tốt hơn trên validation ở 5/5 nhưng test chỉ giảm 0,001–0,004. T_glob giảm S1 −0,0096 (Holm 0,042) nhưng validation chấm kém hơn base ở S1.
   - Lợi ích chỉ có sau trộn Local: trước trộn, ent kém hơn base ở CREMA S2/S3 (+0,024/+0,031). Khi mất video ở CREMA, ent giảm 0,011–0,018 (Holm 0,0066).
   - Từ E16, phương pháp là Raw + sample_shrink + T theo ent; `always` (T0) giữ làm đối chứng.
+- **E16 (khan hiếm nhãn):**
+  - Budget B nhãn mỗi client (fit + validation), tập lồng nhau, test không đổi; kiểm thử xác nhận nhãn ngoài budget không ảnh hưởng output.
+  - H1 (gain sel_ent − Local lớn hơn ở 5 và 10 nhãn so với full) đạt ở CREMA S1/S2/S3: hiệu −0,48/−0,29/−0,16 ở 5 nhãn (Holm 0,001). Nhưng Local ở 5 nhãn có Brier 1,155/1,077/0,788, nên phần lớn lợi ích là do Local sụp đổ.
+  - MELD: gain gần như phẳng theo budget; MELD I theo chiều ngược (+0,022/+0,050, CI không chứa 0, không có ý nghĩa sau Holm vì 6 cụm).
+  - Lock E15: ent hơn T0 tới −0,15 ở CREMA khi ít nhãn; thất bại ở MELD F B = 5 (+0,046). Không đổi phương pháp.
+  - Yin (đã trộn Local) tốt hơn sel_ent ở B = 5: CREMA 0,610/0,698/0,578 so với 0,696/0,771/0,618.
+  - E16b: tier low được lợi lớn; client đủ nhãn ở CREMA S1 bị hại +0,047 (Holm 0,0015).
 
 #### Vấn đề phương pháp phát hiện khi triển khai
 
@@ -411,10 +421,11 @@ Code tại commit `c698dd1`, báo cáo và CSV tổng hợp tại `4438531`. To�
 11. **Tập fresh ở CREMA chỉ 4–9 mẫu mỗi client**, nên độ tin cậy gate đo bằng fresh rất nhiễu (S3: trung vị 4 mẫu).
 12. **Validation chọn κ ngược với test** (E14d): Brier validation tăng đơn điệu theo κ, trong khi ở CREMA test giảm theo κ. Đây là thêm bằng chứng cho vấn đề 6; E15+ cần client dev hoặc inner-validation riêng.
 13. **Gate đánh giá trên quỹ đạo khác quỹ đạo thật:** độ tin cậy E14e tính trên `audit80`, nơi gate mở cao hơn nhiều so với trên quỹ đạo đã gate. Lỗi của gate là phụ thuộc đường đi, nên không đo được bằng audit offline một bước.
+14. **Validation 1–2 nhãn ở budget thấp** (E16): mọi lựa chọn theo validation (early stopping, α, h) gần như ngẫu nhiên ở B = 5–10; lỗi lock ở MELD F B = 5 là một ví dụ.
 
 #### Lệnh tiếp theo (chưa chạy; chờ người dùng giao)
 
-E16 — Khan hiếm nhãn, dùng Raw + sample_shrink + T theo ent (h chọn cross-client như E15) làm phương pháp nền, kèm `always` (T0) làm đối chứng. Giữ cách chọn cross-client 2-fold cho mọi siêu tham số mới.
+E17 — Label heterogeneity có kiểm soát (CREMA giữ 6→2 lớp mỗi actor; Dirichlet δ), dùng `sel_ent` làm phương pháp nền, `base` (T0) và Local làm đối chứng; thêm Yin vì E16 cho thấy Yin mạnh khi ít nhãn. Đo riêng rủi ro client nhiều nhãn bị hại (E16b, CREMA S1). Giữ cách chọn cross-client 2-fold cho mọi siêu tham số mới.
 
 ### Mẫu cập nhật sau mỗi E
 

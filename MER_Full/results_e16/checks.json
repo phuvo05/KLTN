@@ -1,0 +1,39 @@
+{
+ "stage_a": {
+  "jobs_expected": 600,
+  "jobs_found": 600,
+  "missing": []
+ },
+ "invalid_probability_arrays": 0,
+ "stage_a_label_cap_ok": true,
+ "stage_a_label_cap_n": 45000,
+ "stage_b": {
+  "jobs_expected": 150,
+  "jobs_found": 150,
+  "missing": []
+ },
+ "stage_b_label_cap_ok": true,
+ "stage_b_label_cap_n": 11250,
+ "full_sources": {
+  "e13_base": 75,
+  "e15_base": 25,
+  "e15_ent": 50
+ },
+ "labelled_sets_nested_across_budgets": true,
+ "test_identical_across_budgets": true,
+ "clients_with_full_budget_chain": 1875,
+ "split_overlap_samples": 0,
+ "yv_yt_mismatch_vs_local": 0,
+ "fold_sizes": {
+  "crema": [
+   46,
+   45
+  ],
+  "meld": [
+   25,
+   25
+  ]
+ },
+ "manual_brier_check": true,
+ "manual_contrast_check": true
+}
