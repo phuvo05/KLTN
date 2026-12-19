@@ -1,0 +1,27 @@
+{
+ "experiment": "E16 label scarcity",
+ "written": "2026-12-19, before any full E16 run (smoke runs only: 1 seed, 2-3 rounds)",
+ "protocol": "v2, 5 seeds, 50 rounds, E12 EMA beta 0.7, Raw weights, no gate; T0 locked from E12d (CREMA S1 0.001, S2/S3 0.0003, MELD F/I 0.03).",
+ "budget_definition": "B caps the LABELLED training samples of every client (fitting + validation together). Validation = first nv_B = min(nv_full, max(1, round(0.2 B))) samples of the v2 validation order (0 for a client without test, MELD '_rest'); fitting = first min(n_fit_full, B - nv_B) of the v2 fitting order. Sets are nested across budgets and subsets of v2; 'full' is v2 itself. Test sets, clients, modality masks, class subsets and feature standardisation (unsupervised, v2 fitting-pool features) are identical across budgets. Every label used by training, utility, early stopping, alpha and configuration choice is inside the budget (tested by re-labelling every sample outside the budget: outputs unchanged). The budget applies to every client including MELD '_rest'.",
+ "stage_a": "B in {5, 10, 20, 40} for every client; 'full' reuses the v2 runs already made (E13 local/fedmsplit/yin, E15 fixed_T<T0> and ent_h0.25/0.5), tested identical to a budget-'full' run.",
+ "stage_b": "per seed (default_rng(4000 + seed)) clients are permuted; first round(0.5 n) draw B uniformly in 5..10 (tier low), next round(0.3 n) get B = 20 (mid), the rest full. Assignment saved in every job.",
+ "methods": "local, fedmsplit, yin (e11.run), base = Raw at T0 (= E14 always), ent_h0.25, ent_h0.5 (E15 policy). FedAvg, Ours and raw_ns are not run (cost; E16 targets the locked method vs Local). Locked method sel_ent: per (scenario, budget) and target fold, h in {base, ent_h0.25, ent_h0.5} minimising the other fold's seed-averaged own mixed validation Brier (E15 folds; ties -> base). h grid restricted to the values E15 selected (0.25, 0.5) plus T0.",
+ "jobs": "stage a 4 budgets x 5 scenarios x 6 methods x 5 seeds = 600; stage b 5 x 6 x 5 = 150",
+ "outcome": "test Brier, own state, validation-early-stopped checkpoint, after sample_shrink mixing with the Local run of the SAME budget; unmixed as secondary (_U).",
+ "tests_holm": {
+  "E16": "sel_ent - local per budget (5) x scenario (5) = 25 tests",
+  "E16_diff": "per client (sel_ent - local)_B - (sel_ent - local)_full, B in {5, 10}: 10 tests (primary scarcity hypothesis)",
+  "E16_ent": "sel_ent - base per budget: does the E15 lock hold with few labels (25 tests)",
+  "REF": "base, fedmsplit, yin - local per budget (descriptive)",
+  "E16b": "tiers: sel_ent - local per tier (low, mid, full) x scenario (15 tests); E16b_ref, E16b_ent analogous",
+  "_miss": "missing-modality states", "_U": "before mixing"
+ },
+ "statistics": "paired client deltas (seeds averaged per client and tier); bootstrap CI; sign-flip p clustered by speaker on MELD (exact for G <= 12), Monte Carlo B = 10000 otherwise; Holm within family.",
+ "hypotheses": {
+  "H1 scarcity raises federated gain": "in a scenario: diff_5_full <= -0.01 and diff_10_full <= -0.01 (gain of sel_ent over Local larger at 5 and 10 labels than at full). Reverse (>= +0.01 both) = scarcity lowers gain. Otherwise inconclusive. On MELD (6 clusters) only effect size and CI are read.",
+  "H2 lock transfers": "sel_ent - base > +0.002 at a budget < full counts as a failure of the E15 lock at that budget; reported per scenario, no method change in E16.",
+  "E16b": "descriptive: whether low-tier clients gain more than full-tier clients within the same mixed population."
+ },
+ "outputs": "scarcity_curve.csv (Brier, CI, worst10, NTR, Harm, gain vs Local with CI, actual label counts per budget), outcome.csv, selection.csv, contrasts.csv, hypothesis.csv, labels.csv, checks.json",
+ "caveat": "development data; at B = 5 validation is one label per client, so early stopping and alpha are very noisy by design (no extra labels allowed)."
+}
